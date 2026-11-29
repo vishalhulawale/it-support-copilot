@@ -31,15 +31,20 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 - **Must use `endpointing_sensitivity=SUPERSHORT`.** Standard endpointing only emits an interim every ~5 s. Supershort gives one final per phrase, **0.71–0.89 s** after the phrase ends.
 - Error codes come back mangled (`ERR पे 502`, `ERR 502`, `ACR 10156`) → M2 entity extraction must map them to the catalogue; consider STT phrase hints (model adaptation).
 
+### Gemini Enterprise (29 Nov 2026)
+- Trial active: subscription `free_trial_gemini`, **tier Gemini Enterprise Plus**, 50 licenses, **expires 29 Dec 2026** (after the hackathon). Plus means custom ADK agent registration (Spike C) is allowed.
+- App `support-copilot`, ID `support-copilot_1795958822610`, location global (in `.env` as `GE_APP_ID`). No data store connected yet.
+- "Plans & billing" in the GE console shows paid subscriptions only. The trial is listed under **Manage users → Gemini Enterprise licenses**.
+
 ### Waiting on the user
-- [ ] Activate the Gemini Enterprise edition/trial in the console (setup §7.1). **Watch for:** Business-only edition, or a personal-Gmail/no-org block
+- (nothing)
 
 ### Next steps (Claude; each needs the user's OK)
 1. Data store `acme-kb` from the bucket + app `support-copilot` (setup §7.2–7.4), console smoke test
 2. Spike B (streamAssist, Python), Spike C (ADK agent)
 
 ### Open risks / decisions
-- **Gemini Enterprise edition & identity:** custom ADK agent registration needs Standard/Plus. A personal Gmail account may not be enough. Unknown until §7.1.
+- **Gemini Enterprise edition:** resolved, Plus trial. Still unknown: whether a personal Gmail identity can use the app/agent registration end-to-end (we find out in Spike B/C).
 - **Drive vs Cloud Storage for call summaries (M3):** the Drive connector usually needs Google Workspace. If we don't have it, propose writing summaries to the Cloud Storage bucket with periodic data-store sync. To be decided in M3. The architecture hasn't changed yet.
 - **Chirp 3 region:** resolved → `us`. **New open question:** Cloud Run/Firestore region (`asia-south1` vs `us-central1`) now that STT is in the US. Measure in M1. The bucket is already in asia-south1 (that's fine; it's only read by the data store).
 - **Gemini Flash model ID:** `gemini-2.5-flash` is GA; Gemini 3 Flash showed as preview in search results. Pick in M2 after checking the current model list.
