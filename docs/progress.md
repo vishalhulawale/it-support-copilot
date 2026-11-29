@@ -1,6 +1,6 @@
 # Progress log
 
-## Current milestone: M0 – Setup and three risk spikes
+## Current milestone: M1 – Audio pipeline (M0 done except the GE web-app check, waiting on Cloud Identity)
 
 ### Done (29 Nov 2026)
 - CLAUDE.md: **all backend services are Python** (FastAPI gateway, Python spikes, Python ADK agent). The extension stays JavaScript.
@@ -51,6 +51,13 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
   Agent Engine `projects/818923029074/locations/us-central1/reasoningEngines/1667294209679294464` (min 0 / max 1 instances, 1 vCPU, 2 GiB);
   GE agent "Support Copilot Agent", ID `12043862248064298139`, ENABLED.
 - Remote query works (tool call → "open RB-001"). streamAssist with `agentsSpec` routes to it but returns "Confirmation is required to execute the agent" (UI confirmation step).
+
+### M1 – Audio pipeline (29 Nov 2026, in progress)
+- Gateway (`gateway/`): FastAPI WS `/ws/call`. Frames are a 1-byte speaker tag + PCM16 16 kHz; one Chirp 3 stream per speaker (us, supershort), roll-over at 240 s (after a final) or 285 s hard limit. Events include `lagMs` (result time − gateway arrival of that audio). 11 pytest tests.
+- `gateway/tools/replay_client.py`: streams WAVs at real-time pace, optionally both speakers. **Two simultaneous streams: phrase finals 0.75–1.19 s lag.**
+- Extension (`extension/`): toolbar icon opens the side panel and arms tab capture (stream ID in the SW → offscreen doc). Start/Stop in the panel. Mic via the offscreen doc (`permission.html` grants it once). AudioWorklet downsampler (6 node tests). Replay mode plays `replay/cust_err_pay_502_take_a.mp3` aloud and streams it as the customer.
+- Not yet tested in Chrome by the user: load unpacked, replay mode, real Meet call.
+- Domain `itsupportcopilot.xyz` bought (Namecheap, 29 Nov) for Cloud Identity → GCP Organization → GE web app.
 
 ### Waiting on the user
 - [ ] GE web app identity: console → app → Integration shows "choose an identity provider" (**Use Google Identity** vs Workforce Identity Federation). Needed to open the GE web app and test the agent end to end.
