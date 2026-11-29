@@ -73,6 +73,11 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
    - *"Pick cloud project"* → if you haven't created the project yet, choose **Create a new project** (or Ctrl+C, do §2 first, then re-run `gcloud init`).
    - *"Configure a default Compute Region and Zone?"* → **n** (we set regions per service).
 
+**Already-open terminals (and Claude Code) don't see the new PATH.** Restart them, or for the current PowerShell session only:
+```powershell
+$env:Path = "C:\Program Files (x86)\Google\Cloud SDK\google-cloud-sdk\bin;" + $env:Path
+```
+
 **Check it worked**
 ```powershell
 gcloud config list     # shows account and project
@@ -129,10 +134,14 @@ As project **Owner**, your own account already has every permission the spikes n
 A budget only **emails** you; it does **not** stop spending. That's why we also check daily (§12).
 
 **Claude runs** (CLI version):
+> **Lessons from our run (29 Nov):**
+> - The budget currency **must match the billing account currency**. Our "hackathon" account bills in **INR**, so `100USD` failed with `INVALID_ARGUMENT`. We used `8500INR` (≈ $100). Check with `gcloud billing accounts describe <ID>` → `currencyCode`.
+> - On a brand-new project, budget creation fails for a few minutes with `USER_PROJECT_DENIED ... serviceusage.services.use`, even for an Owner. It's propagation: retry every ~45 s (it succeeded after several retries, about 8 min after project creation).
+
 ```powershell
 gcloud services enable billingbudgets.googleapis.com
 gcloud billing budgets create --billing-account=XXXXXX-XXXXXX-XXXXXX `
-  --display-name="echoops-100" --budget-amount=100USD `
+  --display-name="echoops-100" --budget-amount=8500INR --billing-project=$PROJECT_ID `
   --filter-projects="projects/$PROJECT_ID" --credit-types-treatment=exclude-all-credits `
   --threshold-rule=percent=0.25 --threshold-rule=percent=0.50 `
   --threshold-rule=percent=0.75 --threshold-rule=percent=0.90 `

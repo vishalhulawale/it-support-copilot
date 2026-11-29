@@ -8,17 +8,25 @@
 - `.gitignore`, `.env.example`.
 - Seed knowledge base in `data/`: error-code catalogue, POL-001 severity policy, 15 runbooks (RB-001…RB-015), 19 past tickets (SUP-2240…SUP-2334). The demo path is `ERR_PAY_502` after cert rotation → RB-001, RB-011, SUP-2291, SUP-2317, SUP-2240.
 
-### Waiting on the user
-- [ ] Install Python 3.12 (setup §0)
-- [ ] Install the Google Cloud CLI, `gcloud init`, `gcloud auth application-default login` (setup §1), then say "gcloud is ready"
-- [ ] Tell Claude which billing account holds the $100 credits
+### Cloud resources created (29 Nov 2026, with the user's OK)
+| Resource | Value |
+|---|---|
+| Project | `echoops-copilot-6836` (number `818923029074`) |
+| Billing | "hackathon" account `014AEC-5DF22E-B18CD0` (**currency INR**) |
+| Budget | `echoops-100`: ₹8,500 (≈ $100), credits excluded, alerts 25/50/75/90 % + 100 % forecast |
+| APIs | speech, aiplatform, discoveryengine, storage, firestore, run, artifactregistry, cloudbuild, secretmanager, iam, cloudresourcemanager, billingbudgets |
+| Bucket | `gs://echoops-copilot-6836-copilot-kb` (asia-south1), 36 KB docs under `kb/` |
+| Local | gcloud default project + ADC quota project set; `.env` filled (except `GE_APP_ID`) |
 
-### Next steps (Claude, after hand-over; each needs the user's OK)
-1. Create project, link billing, budget alert, enable APIs (setup §2–4)
-2. Bucket + upload seed data (setup §6)
-3. **User:** activate Gemini Enterprise edition/trial (setup §7.1). **Watch for:** Business-only edition, or a personal-Gmail/no-org block
-4. Data store + app (setup §7.2–7.4), console smoke test
-5. Spike A (Chirp 3 streaming, Python), Spike B (streamAssist, Python), Spike C (ADK agent)
+Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\Program Files (x86)\Google\Cloud SDK\google-cloud-sdk\bin`. Claude Code's shell needs that folder prepended to PATH until it's restarted.
+
+### Waiting on the user
+- [ ] Activate the Gemini Enterprise edition/trial in the console (setup §7.1). **Watch for:** Business-only edition, or a personal-Gmail/no-org block
+
+### Next steps (Claude; each needs the user's OK)
+1. Data store `acme-kb` from the bucket + app `support-copilot` (setup §7.2–7.4), console smoke test
+2. Spike A (Chirp 3 streaming, Python). Can start now, before Gemini Enterprise is ready; needs one Hinglish WAV from the user
+3. Spike B (streamAssist, Python), Spike C (ADK agent)
 
 ### Open risks / decisions
 - **Gemini Enterprise edition & identity:** custom ADK agent registration needs Standard/Plus. A personal Gmail account may not be enough. Unknown until §7.1.
