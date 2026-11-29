@@ -1,7 +1,7 @@
 """Gemini Flash calls: (1) understand a customer utterance, (2) write the fix card.
 
 SDK: google-genai 2.34.0, Vertex AI backend, async client (`client.aio`).
-Model gemini-3.5-flash, only served on the "global" endpoint for this project (Spike C).
+Models: gemini-3.5-flash-lite by default (see config.py for the measurements), "global" endpoint.
 Thinking is set to MINIMAL (Gemini 3.x can't turn thinking fully off; MINIMAL is the
 documented lowest-latency level).
 
@@ -87,16 +87,19 @@ class Gemini:
             thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.MINIMAL),
         )
 
-    async def _call(self, system: str, schema, prompt: str):
+    async def _call(self, model: str, system: str, schema, prompt: str):
         t0 = time.perf_counter()
         for attempt in range(RETRIES + 1):
             try:
-                resp = await self.client.aio.models.generate_content(
-                    model=settings.llm_model, contents=prompt, config=self._config(system, schema))
+                resp = await asyncio.wait_for(
+                    self.client.aio.models.generate_content(
+                        model=model, contents=prompt, config=self._config(system, schema)),
+                    timeout=settings.llm_timeout_s)
                 break
-            except errors.APIError as e:
-                # 429 = the shared "global" capacity is busy; 5xx = transient. Both: back off and retry.
-                if attempt == RETRIES or not is_retryable(e.code):
+            except (errors.APIError, TimeoutError) as e:
+                # 429 = the shared "global" capacity is busy; 5xx/timeout = transient. Back off and retry.
+                code = getattr(e, "code", 504)
+                if attempt == RETRIES or not is_retryable(code):
                     raise
                 await asyncio.sleep(backoff_s(attempt))
         ms = int((time.perf_counter() - t0) * 1000)
@@ -106,7 +109,7 @@ class Gemini:
         prompt = ("Earlier customer utterances (oldest first):\n"
                   + ("\n".join(f"- {h}" for h in history[-6:]) or "- (none)")
                   + f"\n\nLATEST utterance:\n{latest}")
-        return await self._call(UNDERSTAND_SYSTEM, Understanding, prompt)
+        return await self._call(settings.understand_model, UNDERSTAND_SYSTEM, Understanding, prompt)
 
     async def fix_card(self, u: Understanding, transcript: list[str], snippets: list[dict]):
         numbered = "\n\n".join(f"[{i}] {s['title']}\n{s['text']}" for i, s in enumerate(snippets))
@@ -114,7 +117,7 @@ class Gemini:
                   f"Customer speaks Hinglish: {u.hinglish}\n"
                   f"What the customer said:\n" + "\n".join(transcript[-6:])
                   + f"\n\nKnowledge snippets:\n{numbered}")
-        return await self._call(FIXCARD_SYSTEM, FixCard, prompt)
+        return await self._call(settings.card_model, FIXCARD_SYSTEM, FixCard, prompt)
 
 
 # ---------- helpers (pure, unit-tested) --------------------------------------------

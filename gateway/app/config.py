@@ -23,7 +23,10 @@ class Settings:
 
     # Gemini (Vertex AI). gemini-3.5-flash is only served on the "global" endpoint here.
     vertex_location: str = os.environ.get("VERTEX_LOCATION", "global")
-    llm_model: str = os.environ.get("LLM_MODEL", "gemini-3.5-flash")
+    # Measured 29 Nov: 3.5-flash p50 4.1 s with a 178 s outlier; 3.5-flash-lite p50 1.2 s, max 3.9 s.
+    understand_model: str = os.environ.get("UNDERSTAND_MODEL", "gemini-3.5-flash-lite")
+    card_model: str = os.environ.get("CARD_MODEL", "gemini-3.5-flash-lite")
+    llm_timeout_s: float = 8.0  # give up on a single Gemini request after this (we retry/hedge)
 
     # Gemini Enterprise data store with the runbooks + past tickets
     ge_location: str = os.environ.get("GE_LOCATION", "global")

@@ -51,6 +51,7 @@ ADK agent (Python) on Vertex AI Agent Engine, registered in the Gemini Enterpris
 ```
 
 **Important design rule for latency:** the live in-call path goes **directly** from the gateway to Chirp 3, Gemini Flash and the Gemini Enterprise data store Search API. (Decided 29 Nov 2026 after Spike B: streamAssist takes ~19 s to first text; data-store search takes ~1.4 s. streamAssist stays for the Gemini Enterprise app, the "Deep answer" button and post-call work.) Do NOT route every utterance through the ADK agent on Agent Engine (extra network hop). The agent is for post-call actions and the Gemini Enterprise app.
+(29 Nov 2026, M2: the live path uses **gemini-3.5-flash-lite** on the global endpoint, thinking MINIMAL. Measured p50 1.2 s vs 4.1 s for gemini-3.5-flash, which also had a 178 s outlier. Both are configurable in `gateway/app/config.py`.)
 
 ### Known facts and constraints (verify each against current Google docs before coding)
 - streamAssist is for **read-only conversational retrieval** over Gemini Enterprise data stores. It does **not** run mutative actions, and it does **not** route to ADK/A2A agents registered in Gemini Enterprise. Write actions (tickets etc.) are our own code.

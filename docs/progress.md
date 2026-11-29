@@ -1,6 +1,6 @@
 # Progress log
 
-## Current milestone: M1 – Audio pipeline (M0 done except the GE web-app check, waiting on Cloud Identity)
+## Current milestone: M2 – Understanding and grounded fix (M1 done; M0 GE web-app check waiting on Cloud Identity)
 
 ### Done (29 Nov 2026)
 - CLAUDE.md: **all backend services are Python** (FastAPI gateway, Python spikes, Python ADK agent). The extension stays JavaScript.
@@ -58,6 +58,17 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 - Extension (`extension/`): toolbar icon opens the side panel and arms tab capture (stream ID in the SW → offscreen doc). Start/Stop in the panel. Mic via the offscreen doc (`permission.html` grants it once). AudioWorklet downsampler (6 node tests). Replay mode plays `replay/cust_err_pay_502_take_a.mp3` aloud and streams it as the customer.
 - Chrome test (29 Nov): load unpacked + Replay mode work, transcript shows in the panel. Still to test: mic grant, real Meet call.
 - Domain `itsupportcopilot.xyz` bought (Namecheap, 29 Nov) for Cloud Identity → GCP Organization → GE web app.
+
+### M2 – Understanding + grounded fix (29 Nov 2026)
+- `gateway/app/llm.py`: Gemini JSON calls (pydantic schemas): understanding `{intent, entities, sentiment, normalizedText, searchQuery, hinglish}` and fix card `{title, steps, sourceIds, reply}`. 429/5xx/timeout retry with backoff, 8 s per-request timeout.
+- `gateway/app/retrieval.py`: acme-kb chunk search (~1.0–1.9 s).
+- `gateway/app/brain.py`: per call. Understands every customer final plus debounced interims; hedges a 2nd request after 2.5 s; one card per error-code set; intent-only card on a final is superseded by the error-code card.
+- Model choice (measured): gemini-3.5-flash p50 4.1 s (max 178 s!) vs **gemini-3.5-flash-lite p50 1.2 s** → live path uses flash-lite.
+- **Replay result:** insight (Latin Hinglish + entities) ~2 s after each phrase; **fix card 4.2 s after "ERR pay 502" is spoken** (search 1.0 s + write 1.4 s), ~12 s before the customer finishes. An intent-only card even appears before the code is said. Exit criterion met.
+- Panel: Latin-script transcript with error code / account highlights, entity chips, mood meter, fix card (steps, copyable Hinglish reply, citation links), latency badge.
+- Chirp 3 + SUPERSHORT gives few interims for this clip, so "speculative from interim" rarely fires; finals arrive ~0.85 s after each phrase anyway.
+- Tests: 25 pytest, 10 node.
+- Still to test by the user: reload the extension and run Replay to see the new panel; real Meet call (M1 check).
 
 ### Waiting on the user
 - [ ] GE web app identity: console → app → Integration shows "choose an identity provider" (**Use Google Identity** vs Workforce Identity Federation). Needed to open the GE web app and test the agent end to end.

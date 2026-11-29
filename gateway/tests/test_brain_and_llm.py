@@ -138,3 +138,27 @@ def test_retry_policy():
     assert is_retryable(429) and is_retryable(503)
     assert not is_retryable(400) and not is_retryable(None)
     assert 0.4 <= backoff_s(0) < 0.6 and 1.6 <= backoff_s(2) < 1.8
+
+
+async def test_error_code_card_supersedes_intent_card():
+    g = FakeGemini()
+    orig = g.understand
+
+    async def understand(history, latest):
+        u, usage, ms = await orig(history, latest)
+        u.searchQuery = u.searchQuery or "checkout failing"
+        return u, usage, ms
+    g.understand = understand
+    s, out = FakeSearch(), []
+
+    async def emit(e):
+        out.append(e)
+    brain = CallBrain(g, s, emit)
+    brain.on_transcript(ev(1, "checkout fail ho raha hai", True))
+    await asyncio.sleep(0)
+    brain.on_transcript(ev(2, "ERR pe 502", True))
+    while brain.tasks:
+        await asyncio.wait(list(brain.tasks))
+    types_ = [(e["type"], e.get("key")) for e in out if e["type"].startswith("fixcard")]
+    assert ("fixcard_superseded", "intent:checkout_failure") in types_
+    assert [k for t, k in types_ if t == "fixcard"] == ["codes:ERR_PAY_502"]

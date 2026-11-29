@@ -1,56 +1,227 @@
-// Side panel UI: Start/Stop, Replay toggle, live transcript.
+// Side panel UI: Start/Stop, Replay toggle, live transcript, customer context, fix cards.
 // Audio capture lives in the offscreen document; this page only sends commands and renders events.
+// Everything from the network is rendered with textContent / DOM nodes, never innerHTML.
+
+import { highlight } from "./highlight.js";
 
 const $ = (id) => document.getElementById(id);
 const els = {
   start: $("start"), stop: $("stop"), replay: $("replay"), status: $("status"),
   gateway: $("gateway"), transcript: $("transcript"), live: $("live"), grantMic: $("grantMic"),
+  context: $("context"), needle: $("needle"), moodText: $("moodText"), chips: $("chips"),
+  latency: $("latency"), cards: $("cards"), showOriginal: $("showOriginal"),
 };
 const LABEL = { customer: "Customer", engineer: "You" };
-const interimEl = {}; // speaker -> element showing that speaker's current interim text
 
-// Remember settings between sessions (chrome.storage ~ a small key-value store per extension).
-chrome.storage.local.get(["gateway", "replay"]).then((s) => {
+let interimEl = {};      // speaker -> element showing that speaker's current interim text
+let segBySeq = new Map(); // customer transcript seq -> element (so insights can update it)
+let entities = { errorCodes: [], accountIds: [], products: [] };
+let cardEls = new Map();  // fix-card key -> element
+let lat = { transcript: [], fix: null };
+
+// ---------- settings ----------
+chrome.storage.local.get(["gateway", "replay", "showOriginal"]).then((s) => {
   if (s.gateway) els.gateway.value = s.gateway;
   els.replay.checked = !!s.replay;
+  els.showOriginal.checked = !!s.showOriginal;
+  document.body.classList.toggle("show-original", els.showOriginal.checked);
 });
 els.gateway.addEventListener("change", () => chrome.storage.local.set({ gateway: els.gateway.value }));
 els.replay.addEventListener("change", () => chrome.storage.local.set({ replay: els.replay.checked }));
+els.showOriginal.addEventListener("change", () => {
+  chrome.storage.local.set({ showOriginal: els.showOriginal.checked });
+  document.body.classList.toggle("show-original", els.showOriginal.checked);
+});
 
+// ---------- small helpers ----------
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
 function setStatus(text, level = "info") {
   els.status.textContent = text;
   els.status.className = `status ${level}`;
 }
-
 function setLive(on) {
   els.start.disabled = on;
   els.stop.disabled = !on;
   els.live.hidden = !on;
 }
+const secs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
-function render(ev) {
-  if (ev.type === "ready") return setStatus(`Connected (call ${ev.callId}).`);
-  if (ev.type === "error") return setStatus(ev.message, "error");
-  if (ev.type !== "transcript" || !ev.text) return;
-
-  let el = interimEl[ev.speaker];
-  if (!el) {
-    el = document.createElement("div");
-    el.innerHTML = `<div class="meta"><span class="who"></span><span class="lang"></span><span class="lag"></span></div><div class="text"></div>`;
-    els.transcript.appendChild(el);
-  }
-  el.className = `seg ${ev.speaker} ${ev.isFinal ? "final" : "interim"}`;
-  el.querySelector(".who").textContent = LABEL[ev.speaker] ?? ev.speaker;
-  el.querySelector(".lang").textContent = ev.lang || "";
-  el.querySelector(".lag").textContent = ev.lagMs != null ? `${ev.lagMs} ms` : "";
-  el.querySelector(".text").textContent = ev.text; // textContent: never inject HTML from the network
-  interimEl[ev.speaker] = ev.isFinal ? null : el;  // finals are frozen; the next result starts a new line
-  el.scrollIntoView({ block: "end" });
+// gs://bucket/path -> Cloud Storage browser link (opens with the engineer's Google login)
+function sourceLink(uri) {
+  return uri?.startsWith("gs://") ? `https://storage.cloud.google.com/${uri.slice(5)}` : uri || "#";
 }
 
-els.start.addEventListener("click", async () => {
+function reset() {
   els.transcript.replaceChildren();
-  for (const k of Object.keys(interimEl)) delete interimEl[k];
+  els.cards.replaceChildren();
+  els.chips.replaceChildren();
+  els.latency.textContent = "";
+  interimEl = {}; segBySeq = new Map(); cardEls = new Map();
+  entities = { errorCodes: [], accountIds: [], products: [] };
+  lat = { transcript: [], fix: null };
+  setMood(0);
+  els.context.hidden = true;
+}
+
+// ---------- transcript ----------
+function renderTranscript(ev) {
+  let seg = interimEl[ev.speaker];
+  if (!seg) {
+    seg = el("div");
+    const meta = el("div", "meta");
+    meta.append(el("span", "who"), el("span", "lang"), el("span", "lag"));
+    seg.append(meta, el("div", "text"), el("div", "orig"));
+    els.transcript.appendChild(seg);
+  }
+  seg.className = `seg ${ev.speaker} ${ev.isFinal ? "final" : "interim"}`;
+  seg.querySelector(".who").textContent = LABEL[ev.speaker] ?? ev.speaker;
+  seg.querySelector(".lang").textContent = ev.lang || "";
+  seg.querySelector(".lag").textContent = ev.lagMs != null ? `${ev.lagMs} ms` : "";
+  setText(seg.querySelector(".text"), ev.text);
+  seg.querySelector(".orig").textContent = "";
+  segBySeq.set(ev.seq, seg);
+  interimEl[ev.speaker] = ev.isFinal ? null : seg; // finals are frozen; next result starts a new line
+  if (ev.isFinal && ev.lagMs != null) { lat.transcript.push(ev.lagMs); renderLatency(); }
+  els.transcript.scrollTop = els.transcript.scrollHeight;
+}
+
+function setText(node, text) {
+  node.replaceChildren(...highlight(text, entities, (t, kind) => el("mark", kind, t)));
+}
+
+// ---------- insights (normalized text, entities, mood) ----------
+function renderInsight(ev) {
+  els.context.hidden = false;
+  entities = ev.entities;
+  const seg = segBySeq.get(ev.sourceSeq);
+  if (seg && ev.normalizedText) {
+    const textEl = seg.querySelector(".text");
+    const original = textEl.textContent;
+    setText(textEl, ev.normalizedText);
+    if (original !== ev.normalizedText) seg.querySelector(".orig").textContent = original;
+  }
+  renderChips();
+  if (ev.isFinal) setMood(ev.sentiment);
+}
+
+function renderChips() {
+  els.chips.replaceChildren(
+    ...entities.errorCodes.map((c) => el("span", "chip code", c)),
+    ...entities.accountIds.map((a) => el("span", "chip acct", a)),
+    ...entities.products.slice(0, 4).map((p) => el("span", "chip prod", p)),
+  );
+}
+
+let mood = 0;
+function setMood(s) {
+  mood = s === 0 ? 0 : mood * 0.4 + s * 0.6; // smooth so one sentence doesn't swing the needle
+  els.needle.style.left = `${((mood + 1) / 2) * 100}%`;
+  els.moodText.textContent = mood <= -0.6 ? "Frustrated" : mood <= -0.2 ? "Unhappy" : mood < 0.3 ? "Neutral" : "Happy";
+  els.moodText.style.color = mood <= -0.2 ? "var(--error)" : mood >= 0.3 ? "var(--good)" : "";
+}
+
+function renderLatency() {
+  const parts = [];
+  if (lat.transcript.length) parts.push(["transcript", secs(median(lat.transcript))]);
+  if (lat.fix != null) parts.push(["fix", secs(lat.fix)]);
+  els.latency.replaceChildren(...parts.flatMap(([k, v], i) =>
+    [i ? document.createTextNode(" · ") : "", document.createTextNode(`${k} `), el("b", null, v)]));
+}
+
+// ---------- fix cards ----------
+function cardFor(key) {
+  let card = cardEls.get(key);
+  if (!card) {
+    card = el("article", "card");
+    for (const other of cardEls.values()) other.classList.add("old");
+    els.cards.prepend(card); // newest on top
+    cardEls.set(key, card);
+  }
+  return card;
+}
+
+function renderPending(ev) {
+  const card = cardFor(ev.key);
+  if (card.querySelector("h2")) {
+    // Keep showing the earlier card while a more specific one is being built.
+    card.querySelector(".cardmeta").textContent = `Refining: “${ev.query}”…`;
+    return;
+  }
+  card.className = "card pending";
+  card.replaceChildren(document.createTextNode(`Searching knowledge base: “${ev.query}”`));
+}
+
+// An intent-only card is replaced by an error-code card: reuse the same element so it doesn't flicker.
+function supersede(ev) {
+  const card = cardEls.get(ev.key);
+  cardEls.delete(ev.key);
+  if (card && !cardEls.has(ev.by)) cardEls.set(ev.by, card);
+  else card?.remove();
+}
+
+function renderCardError(ev) {
+  const card = cardFor(ev.key);
+  card.className = "card pending";
+  card.replaceChildren(document.createTextNode(`Couldn't build a fix card (${ev.message}).`));
+}
+
+function renderCard(ev) {
+  const card = cardFor(ev.key);
+  card.className = "card";
+  const steps = el("ol");
+  ev.steps.forEach((s) => steps.append(el("li", null, s)));
+
+  const reply = el("div", "reply");
+  const head = el("div", "head");
+  const copy = el("button", "small", "Copy");
+  copy.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(ev.reply);
+    copy.textContent = "Copied";
+    setTimeout(() => (copy.textContent = "Copy"), 1200);
+  });
+  head.append(el("span", null, "Suggested reply"), copy);
+  reply.append(head, el("div", null, ev.reply));
+
+  const cites = el("div", "cites");
+  for (const c of ev.citations) {
+    const a = el("a", null, c.title);
+    a.href = sourceLink(c.uri);
+    a.target = "_blank";
+    a.rel = "noopener";
+    cites.append(a);
+  }
+  const t = ev.timing;
+  const meta = el("div", "cardmeta",
+    `${secs(t.sinceAudioMs)} after it was said · search ${secs(t.searchMs)} · write ${secs(t.cardMs)}` +
+    (ev.fromInterim ? " · started before the sentence ended" : ""));
+
+  card.replaceChildren(el("h2", null, ev.title), steps, reply, cites, meta);
+  if (lat.fix == null) { lat.fix = t.sinceAudioMs; renderLatency(); }
+}
+
+// ---------- events from the gateway ----------
+function render(ev) {
+  switch (ev.type) {
+    case "ready": return setStatus(`Connected (call ${ev.callId}).`);
+    case "error": return setStatus(ev.message, "error");
+    case "transcript": return ev.text && renderTranscript(ev);
+    case "insight": return renderInsight(ev);
+    case "fixcard_pending": return renderPending(ev);
+    case "fixcard_error": return renderCardError(ev);
+    case "fixcard": return renderCard(ev);
+    case "fixcard_superseded": return supersede(ev);
+  }
+}
+
+// ---------- buttons ----------
+els.start.addEventListener("click", async () => {
+  reset();
   setStatus("Starting…");
   await chrome.runtime.sendMessage({ target: "sw", type: "ensureOffscreen" });
   await chrome.runtime.sendMessage({

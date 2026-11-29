@@ -45,6 +45,8 @@ async def hedged(factory: Callable[[], Awaitable], hedge_after_s: float, on_hedg
             if t.exception() is None:
                 for p in pending:
                     p.cancel()
+                    # the loser may still fail before the cancel lands: consume its error quietly
+                    p.add_done_callback(lambda x: x.cancelled() or x.exception())
                 return t.result()
             error = t.exception()
     raise error
@@ -70,6 +72,7 @@ class CallBrain:
         self.history: list[str] = []          # raw customer finals
         self.tasks: set[asyncio.Task] = set()
         self.cards: set[str] = set()          # card keys already started
+        self.superseded: set[str] = set()     # intent-only cards replaced by an error-code card
         self.error_codes: list[str] = []      # merged over the call
         self.account_ids: list[str] = []
         self.products: list[str] = []
@@ -160,6 +163,11 @@ class CallBrain:
         key = card_key(u, ev["isFinal"])
         if key and key not in self.cards and len(self.cards) < MAX_CARDS_PER_CALL:
             self.cards.add(key)
+            if key.startswith("codes:"):
+                # An error code is more specific than an intent-only guess: drop those cards.
+                for old in [k for k in self.cards if k.startswith("intent:")]:
+                    self.superseded.add(old)
+                    await self.emit({"type": "fixcard_superseded", "key": old, "by": key})
             self._spawn(self._fix_card(key, u, ev))
 
     async def _fix_card(self, key: str, u: Understanding, ev: dict) -> None:
@@ -177,6 +185,8 @@ class CallBrain:
             await self.emit({"type": "fixcard_error", "key": key, "message": str(e)[:200]})
             return
 
+        if key in self.superseded:
+            return
         cited, seen = [], set()
         for i in card.sourceIds:
             if 0 <= i < len(snippets) and snippets[i]["title"] not in seen:
