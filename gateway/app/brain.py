@@ -53,6 +53,17 @@ async def hedged(factory: Callable[[], Awaitable], hedge_after_s: float, on_hedg
     raise error
 
 
+def similar_tickets(snippets: list[dict], limit: int = 3) -> list[dict]:
+    """Past tickets / call notes (titles starting SUP-) among the search hits, for the "Similar tickets" list.
+    They come from the same search as the fix card, so this costs no extra query."""
+    out, seen = [], set()
+    for s in snippets:
+        if s["title"].upper().startswith("SUP-") and s["title"] not in seen:
+            seen.add(s["title"])
+            out.append({"title": s["title"], "uri": s["uri"]})
+    return out[:limit]
+
+
 def card_key(u: Understanding, is_final: bool) -> str | None:
     """Which 'problem' this understanding points to, or None if not worth a fix card yet."""
     if not u.searchQuery:
@@ -227,9 +238,10 @@ class CallBrain:
                 seen.add(snippets[i]["title"])
                 cited.append({"title": snippets[i]["title"], "uri": snippets[i]["uri"]})
         self.card_list.append({"title": card.title, "steps": card.steps, "citations": cited})
+        related = similar_tickets(snippets)
         await self.emit({
             "type": "fixcard", "key": key, "title": card.title, "steps": card.steps,
-            "reply": card.reply, "citations": cited, "fromInterim": not ev["isFinal"],
+            "reply": card.reply, "citations": cited, "related": related, "fromInterim": not ev["isFinal"],
             "timing": {"searchMs": search_ms, "cardMs": card_ms,
                        "sinceAudioMs": self._ms_since_audio(ev)},
         })

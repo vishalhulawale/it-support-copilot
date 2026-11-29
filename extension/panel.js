@@ -13,7 +13,13 @@ const els = {
   latency: $("latency"), cards: $("cards"), showOriginal: $("showOriginal"),
   createTicket: $("createTicket"), actionStatus: $("actionStatus"), sheet: $("ticketSheet"),
   form: $("ticketForm"), approve: $("approveTicket"), discard: $("discardTicket"), copySummary: $("copySummary"),
+  popout: $("popout"), latencyTop: $("latencyTop"), costSlot: $("costSlot"),
+  similar: $("similar"), similarList: $("similarList"),
 };
+
+// Same page, two layouts: the narrow side panel, and ?view=wide = three columns in its own window.
+const WIDE = new URLSearchParams(location.search).get("view") === "wide";
+document.body.classList.toggle("wide", WIDE);
 let callId = null;        // set by the gateway's "ready" event; used for post-call actions
 const LABEL = { customer: "Customer", engineer: "You" };
 
@@ -22,6 +28,7 @@ let segBySeq = new Map(); // customer transcript seq -> element (so insights can
 let entities = { errorCodes: [], accountIds: [], products: [] };
 let cardEls = new Map();  // fix-card key -> element
 let lat = { transcript: [], fix: null };
+let similar = new Map();  // ticket title -> uri, newest first
 
 // ---------- settings ----------
 chrome.storage.local.get(["gateway", "replay", "showOriginal"]).then((s) => {
@@ -69,6 +76,9 @@ function reset() {
   els.cards.replaceChildren();
   els.chips.replaceChildren();
   els.latency.textContent = "";
+  els.latencyTop.textContent = "";
+  els.costSlot.replaceChildren();
+  similar = new Map(); renderSimilar();
   interimEl = {}; segBySeq = new Map(); cardEls = new Map();
   entities = { errorCodes: [], accountIds: [], products: [] };
   lat = { transcript: [], fix: null };
@@ -137,8 +147,29 @@ function renderLatency() {
   const parts = [];
   if (lat.transcript.length) parts.push(["transcript", secs(median(lat.transcript))]);
   if (lat.fix != null) parts.push(["fix", secs(lat.fix)]);
-  els.latency.replaceChildren(...parts.flatMap(([k, v], i) =>
-    [i ? document.createTextNode(" · ") : "", document.createTextNode(`${k} `), el("b", null, v)]));
+  // Built twice because a DOM node can only live in one place (context column + header badge).
+  const build = () => parts.flatMap(([k, v], i) =>
+    [i ? document.createTextNode(" · ") : "", document.createTextNode(`${k} `), el("b", null, v)]);
+  els.latency.replaceChildren(...build());
+  els.latencyTop.replaceChildren(...build());
+}
+
+// "SUP-2240-urbanthreads-err-pay-502" -> ["SUP-2240", "urbanthreads err pay 502"]
+function ticketLabel(title) {
+  const m = title.match(/^(SUP-\d+(?:-\d{6})?)-?(.*)$/i);
+  return m ? [m[1].toUpperCase(), m[2].replace(/-/g, " ")] : [title, ""];
+}
+
+function renderSimilar() {
+  const items = [...similar].slice(0, 4).map(([title, uri]) => {
+    const [id, rest] = ticketLabel(title);
+    const a = el("a");
+    a.href = sourceLink(uri); a.target = "_blank"; a.rel = "noopener";
+    a.append(el("span", "tid", id), document.createTextNode(rest));
+    const li = el("li"); li.append(a); return li;
+  });
+  els.similarList.replaceChildren(...items);
+  els.similar.hidden = items.length === 0;
 }
 
 // ---------- fix cards ----------
@@ -209,6 +240,9 @@ function renderCard(ev) {
     (ev.fromInterim ? " · started before the sentence ended" : ""));
 
   card.replaceChildren(el("h2", null, ev.title), steps, reply, cites, meta);
+  // newest card's similar tickets go first
+  similar = new Map([...(ev.related || []).map((t) => [t.title, t.uri]), ...similar]);
+  renderSimilar();
   if (lat.fix == null) { lat.fix = t.sinceAudioMs; renderLatency(); }
 }
 
@@ -239,7 +273,7 @@ function renderCost(ev) {
   } else if (ev.pricesCheckedOn) {
     card.append(el("div", "cardmeta", `Unit prices checked ${ev.pricesCheckedOn}.`));
   }
-  els.cards.prepend(card);
+  els.costSlot.replaceChildren(card);
 }
 
 // ---------- events from the gateway ----------
@@ -350,6 +384,11 @@ els.approve.addEventListener("click", async () => {
     els.actionStatus.textContent = `Save failed: ${e.message}`;
   }
 });
+
+// Pop out: open this page as a wide three-column window (start the call from there for the video).
+els.popout.addEventListener("click", () => chrome.windows.create({
+  url: chrome.runtime.getURL("panel.html?view=wide"), type: "popup", width: 1280, height: 800,
+}));
 
 // The offscreen document can't show a permission prompt, so ask from a normal tab once.
 els.grantMic.addEventListener("click", () => chrome.tabs.create({ url: "permission.html" }));

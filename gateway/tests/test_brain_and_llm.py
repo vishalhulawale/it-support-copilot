@@ -208,3 +208,10 @@ def test_canonical_accounts_dedupes_spellings():
     from app.llm import canonical_accounts
     assert canonical_accounts(["ACR-12051", "ACR12051", "acr 12051"]) == ["ACR-12051"]
     assert canonical_accounts(["ACR 13591", "ACR-10937"]) == ["ACR-13591", "ACR-10937"]
+
+
+def test_similar_tickets_picks_past_tickets_from_search_hits():
+    from app.brain import similar_tickets
+    hits = [{"title": "RB-001-x", "uri": "a"}, {"title": "SUP-2240-urbanthreads", "uri": "b"},
+            {"title": "SUP-2240-urbanthreads", "uri": "b"}, {"title": "SUP-1129-154700-metro", "uri": "c"}]
+    assert [t["title"] for t in similar_tickets(hits)] == ["SUP-2240-urbanthreads", "SUP-1129-154700-metro"]
