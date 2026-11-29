@@ -11,6 +11,7 @@ Usage (from gateway/, venv active, gateway running on :8080):
 import argparse
 import asyncio
 import json
+import os
 import sys
 import time
 import wave
@@ -22,7 +23,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.protocol import BYTES_PER_MS, Speaker, make_audio_frame  # noqa: E402
 
 CHUNK_MS = 100
-DEFAULT_URL = "ws://localhost:8080/ws/call"
+# Point the evals at Cloud Run with COPILOT_URL=wss://.../ws/call and COPILOT_KEY=<access key> (env vars, so
+# the key never appears on a command line).
+DEFAULT_URL = os.environ.get("COPILOT_URL", "ws://localhost:8080/ws/call")
 
 
 def read_pcm(path: str, tail_s: float = 0.0) -> bytes:
@@ -52,7 +55,7 @@ async def run_call(customer_wav: str, engineer_wav: str | None = None, url: str 
     `_clientMs` (ms since audio started, measured here). Waits for the final `cost` event."""
     events: list[dict] = []
     async with websockets.connect(url, max_size=None) as ws:
-        await ws.send(json.dumps({"type": "start", "replay": True}))
+        await ws.send(json.dumps({"type": "start", "replay": True, "key": os.environ.get("COPILOT_KEY", "")}))
         ready = json.loads(await ws.recv())
         events.append(ready)
         t0 = time.perf_counter()

@@ -1,0 +1,60 @@
+# Demo script – Support Voice Copilot (EchoOps)
+
+Target: a **≤ 2 min video** built around a **~90 s Hinglish support call** (ERR_PAY_502 after a certificate
+rotation). Every number on screen comes from the live run or `docs/metrics.md`. Nothing is mocked.
+
+Reviewer asks this video must answer, and where:
+1. Sub-second latency with both streams live: the latency badge in the header + transcript `ms` tags + the metrics slide.
+2. Hindi–English code-switching: the transcript (Hindi heard → Latin Hinglish shown, codes highlighted) + the metrics slide.
+3. Measured cost per call: the "This call cost ₹… / $…" card at the end + the metrics slide.
+
+## Cast and setup
+- **Customer** ("Rohit", Metro Gadgets, account ACR-10156): a teammate on a Google Meet call, on another
+  laptop or phone. Backup: Replay mode with the bundled clip (see "Plan B").
+- **Engineer** (you): Chrome with the Meet tab and the copilot pop-out window side by side.
+- Gateway on Cloud Run, warmed (`bash gateway/deploy.sh warm` 15 min before; `cool` after).
+- Extension Settings: Cloud Run URL + access key (`bash gateway/deploy.sh url` / `key`).
+- Screen: 1920×1080, Meet tab on the left third, pop-out window (1280×800) on the right. Browser zoom 110 %
+  for the pop-out so text is readable in the video.
+- Before recording: one throw-away call to warm everything up (first Gemini call is slower).
+
+## The call (~90 s)
+
+Speak naturally; small changes are fine (the copilot doesn't need exact words). Pauses (⏸) give the
+fix card time to appear on camera.
+
+| # | Who | Line (read in Hinglish) | What should appear |
+|---|---|---|---|
+| 1 | Engineer | "Hi, Acme Retail Cloud support, main &lt;your name&gt; bol raha hoon. Kaise help kar sakta hoon?" | "You" line, `en-IN`/`hi-IN` tag, ms lag |
+| 2 | Customer | "Hello, haan, main Metro Gadgets se bol raha hoon. Dekhiye, hamara checkout subah se fail ho raha hai." | Customer line; mood needle moves left |
+| 3 | Customer | "Screen par error aa raha hai… ERR pay five zero two." | `ERR_PAY_502` highlighted red, chip appears; "Searching knowledge base…" card |
+| 4 | Customer | "Kal raat humne SSL certificate rotate kiya tha, uske baad se hi payments nahi ho rahe." ⏸ | **Fix card appears while the customer is still talking**: "NovaPay mTLS certificate…", steps, citation RB-001, similar ticket SUP-2240 |
+| 5 | Customer | "Hamara account ID hai A C R one zero one five six. Please jaldi check kijiye, customers bahut complaint kar rahe hain." | `ACR-10156` highlighted green; mood → Frustrated |
+| 6 | Engineer | Read the card's **Suggested reply** (Hinglish), e.g. "Samajh gaya. Lagta hai naya certificate NovaPay ke side update nahi hua. Aap Settings → Payments → Processor credentials mein full-chain PEM upload kar dijiye…" | Your line transcribed live |
+| 7 | Customer | "Okay, upload kar raha hoon… haan, Test connection 200 OK aa gaya." | Mood needle moves right |
+| 8 | Engineer | "Perfect. Main ticket bana deta hoon aur aapko summary email kar dunga. Aur kuch?" | |
+| 9 | Customer | "Nahi bas, thank you!" | Mood → Happy |
+| 10 | Engineer | Click **Stop** | **Cost card**: "This call cost ₹… / $…", per-item breakdown |
+
+## Shot list (≤ 2:00)
+
+| Time | Shot | Voice-over / caption |
+|---|---|---|
+| 0:00–0:07 | Title card: "Support Voice Copilot · EchoOps" over a blurred Meet call | "Support engineers in India switch between Hindi and English on every call. Finding the fix takes minutes." |
+| 0:07–0:12 | Click the toolbar icon → **Pop out** → three columns appear | "Our copilot sits beside Google Meet and listens to both sides of the call." |
+| 0:12–0:55 | Lines 1–5, full screen on the pop-out (Meet tab visible on the left) | Caption on line 3: "Hindi + English, error code caught live". Caption on line 4: "Fix found in company runbooks **before the customer finishes**". Zoom on the latency badge: "transcript ~0.9 s". |
+| 0:55–1:10 | Line 6–9, zoom on the Suggested reply card and the Similar past tickets | "It drafts a reply in the customer's own style, with sources." |
+| 1:10–1:20 | Line 10 → cost card, zoom | "And it measures what every call costs: about ₹2.5 for this one." |
+| 1:20–1:38 | **Create ticket** → draft opens → change severity → **Approve & save** → "Saved as SUP-…" | "After the call, a ticket draft. Nothing is saved until the engineer approves." |
+| 1:38–1:50 | Gemini Enterprise app: ask "What did we promise Metro Gadgets?" → answer with the commitments | "Every approved call becomes searchable knowledge for the whole team." |
+| 1:50–2:00 | Metrics slide (screenshot of `docs/metrics.md` tables): latency p50/p95, WER 2.7 %, codes 13/13, cost per call | "Measured, not claimed: sub-second transcripts, Hinglish handled, cost per call known." |
+
+## Plan B (no second person / bad network)
+Tick **Replay mode** in the pop-out and press Start: the bundled clip (lines 2–5, synthetic Hinglish voice)
+plays as the customer while you speak lines 1 and 6 live into the mic. Say on screen "customer audio
+replayed from a recording". Everything downstream (transcript, fix card, cost) is still live.
+
+## After recording
+- `bash gateway/deploy.sh cool`
+- Check billing in the console.
+- Use the real per-call cost from the take in the caption (don't reuse ₹2.54 if the take differs).
