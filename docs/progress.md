@@ -41,11 +41,24 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 - streamAssist grounded only with `toolsSpec.vertexAiSearchSpec.dataStoreSpecs=[acme-kb]`; **first text ~19 s** (planner thinking).
 - Data-store Search API: **~1.4 s** fresh query, correct hits. Answer API: ~5 s first text. Full table in spikes/README.md.
 
+- **Decided (user, 29 Nov):** option 1. Live path = data-store search + Gemini Flash; streamAssist for the GE app / "Deep answer" / post-call. CLAUDE.md updated.
+
+### Spike C – ADK agent: DEPLOYED + REGISTERED (29 Nov 2026)
+- `agent/copilot_agent/agent.py` (hello-world, tool `get_runbook_for_error`), `agent/deploy.py` (local | deploy | remote | delete), `agent/register_ge.py` (register | list | unregister).
+- Versions: google-adk 2.15.1, google-cloud-aiplatform 2.10.0 (`vertexai.Client(...).agent_engines.create(agent=AdkApp(...))`).
+- **Model:** `gemini-2.5-flash` returns 404 for this project. **`gemini-3.5-flash` works, only on the `global` endpoint** (`gemini-3-flash-preview` also works). The agent pins the Gemini client to global. Use the same model in the gateway (M2).
+- Created with the user's OK: bucket `gs://echoops-copilot-6836-agent-staging` (us-central1); Discovery Engine service agent granted `roles/aiplatform.user` + `roles/aiplatform.viewer`;
+  Agent Engine `projects/818923029074/locations/us-central1/reasoningEngines/1667294209679294464` (min 0 / max 1 instances, 1 vCPU, 2 GiB);
+  GE agent "Support Copilot Agent", ID `12043862248064298139`, ENABLED.
+- Remote query works (tool call → "open RB-001"). streamAssist with `agentsSpec` routes to it but returns "Confirmation is required to execute the agent" (UI confirmation step).
+
 ### Waiting on the user
-- [ ] **Architecture decision:** live-path retrieval = data-store Search + Gemini Flash (fast), with streamAssist kept for the Gemini Enterprise app / a "deep answer" button? (CLAUDE.md currently says streamAssist on the live path.)
+- [ ] GE web app identity: console → app → Integration shows "choose an identity provider" (**Use Google Identity** vs Workforce Identity Federation). Needed to open the GE web app and test the agent end to end.
 
 ### Next steps (Claude; each needs the user's OK)
-1. Spike B (streamAssist, Python), Spike C (ADK agent)
+1. After identity is set: test "Support Copilot Agent" in the GE web app → M0 done
+2. M1 (audio pipeline)
+3. (old) Spike B (streamAssist, Python), Spike C (ADK agent)
 
 ### Open risks / decisions
 - **Gemini Enterprise edition:** resolved, Plus trial. Still unknown: whether a personal Gmail identity can use the app/agent registration end-to-end (we find out in Spike B/C).
