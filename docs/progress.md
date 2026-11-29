@@ -20,6 +20,10 @@
 
 Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\Program Files (x86)\Google\Cloud SDK\google-cloud-sdk\bin`. Claude Code's shell needs that folder prepended to PATH until it's restarted.
 
+### Dev tools
+- ElevenLabs: hosted connector `claude.ai ElevenLabs` (https://api.elevenlabs.io/v1/mcp, OAuth, authorized from the claude.ai web session). No API key stored locally. Use: synthetic Hinglish customer audio for replay mode and latency tests. The code-switching eval still uses the user's real recordings.
+- ffmpeg 9.0.2 installed (winget): used to convert recordings to 16 kHz mono PCM16 WAV.
+
 ### Waiting on the user
 - [ ] Activate the Gemini Enterprise edition/trial in the console (setup §7.1). **Watch for:** Business-only edition, or a personal-Gmail/no-org block
 
