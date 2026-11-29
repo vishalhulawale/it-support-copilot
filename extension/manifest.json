@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Support Voice Copilot",
+  "description": "Live transcript, fixes and replies beside a Google Meet support call (EchoOps prototype).",
+  "version": "0.1.0",
+  "action": { "default_title": "Support Voice Copilot: open panel and capture this tab" },
+  "background": { "service_worker": "sw.js", "type": "module" },
+  "side_panel": { "default_path": "panel.html" },
+  "permissions": ["tabCapture", "activeTab", "offscreen", "sidePanel", "storage"]
+}

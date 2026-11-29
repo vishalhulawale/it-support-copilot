@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Support Voice Copilot</title>
+    <link rel="stylesheet" href="panel.css">
+  </head>
+  <body>
+    <header>
+      <h1>Support Voice Copilot</h1>
+      <span id="live" class="pill" hidden>● LIVE</span>
+    </header>
+
+    <section class="controls">
+      <div class="row">
+        <button id="start" class="primary">Start</button>
+        <button id="stop" disabled>Stop</button>
+        <label class="check"><input type="checkbox" id="replay"> Replay mode</label>
+      </div>
+      <p id="status" class="status">Open your Meet tab and click the toolbar icon to capture it, or tick Replay mode.</p>
+      <details>
+        <summary>Settings</summary>
+        <label>Gateway URL <input id="gateway" value="ws://localhost:8080/ws/call"></label>
+        <button id="grantMic" class="link">Grant microphone access</button>
+      </details>
+    </section>
+
+    <section class="transcript" id="transcript" aria-live="polite"></section>
+
+    <script type="module" src="panel.js"></script>
+  </body>
+</html>

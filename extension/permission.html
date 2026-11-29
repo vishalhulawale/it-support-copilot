@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Microphone access</title>
+    <link rel="stylesheet" href="panel.css">
+  </head>
+  <body>
+    <section class="controls">
+      <h1>Microphone access</h1>
+      <p>The copilot transcribes your side of the call from the microphone. Chrome asks once; after that the
+         panel can use it.</p>
+      <button id="ask" class="primary">Allow microphone</button>
+      <p id="result" class="status"></p>
+    </section>
+    <script type="module" src="permission.js"></script>
+  </body>
+</html>
