@@ -162,3 +162,31 @@ async def test_error_code_card_supersedes_intent_card():
     types_ = [(e["type"], e.get("key")) for e in out if e["type"].startswith("fixcard")]
     assert ("fixcard_superseded", "intent:checkout_failure") in types_
     assert [k for t, k in types_ if t == "fixcard"] == ["codes:ERR_PAY_502"]
+
+
+# --- cost -------------------------------------------------------------------------------
+
+def test_cost_with_and_without_prices():
+    from app.pricing import compute_cost
+    usage = {"sttSeconds": {"customer": 60, "engineer": 30},
+             "gemini": {"m": {"calls": 2, "in": 1_000_000, "out": 100_000, "thinking": 100_000, "hedges": 1}},
+             "searches": 4, "streamAssist": 0, "agentEngineCalls": 0}
+    prices = {"currency": {"usd_to_inr": 80}, "speech_to_text": {"per_minute": 0.02},
+              "gemini": {"m": {"input_per_1m": 0.1, "output_per_1m": 0.4}},
+              "data_store_search": {"per_1000_queries": 4.0}}
+    c = compute_cost(usage, prices)
+    by = {i["name"]: i["usd"] for i in c["items"]}
+    assert by["Speech-to-Text (Chirp 3, both streams)"] == 0.03            # 1.5 min * 0.02
+    assert abs(by["m input"] - 0.15) < 1e-9                                 # 1M * 1.5 (hedge) * 0.1
+    assert abs(by["m output"] - 0.12) < 1e-9                                # 200k * 1.5 * 0.4
+    assert by["Knowledge search (acme-kb)"] == 0.016
+    assert c["complete"] and abs(c["totalUsd"] - 0.316) < 1e-6 and abs(c["totalInr"] - 25.28) < 1e-3
+
+    empty = compute_cost(usage, {})
+    assert not empty["complete"] and empty["totalInr"] is None and len(empty["missingPrices"]) == 4
+
+
+def test_shipped_pricing_yaml_loads():
+    from app.pricing import load_prices
+    p = load_prices()
+    assert "gemini-3.5-flash-lite" in p["gemini"]

@@ -97,3 +97,9 @@ body.show-original .orig { display: block; }
 .ticket .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sheet-actions { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: 8px; justify-content: flex-end;
          padding: 10px 16px; background: var(--bg); border-top: 1px solid var(--line); z-index: 6; }
+
+/* cost card */
+.card.cost { border-left-color: var(--good); }
+.costlist { list-style: none; margin: 0; padding: 0; font-size: 12px; }
+.costlist li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dotted var(--line); }
+.costlist .amt { font-variant-numeric: tabular-nums; white-space: nowrap; }

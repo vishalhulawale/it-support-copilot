@@ -20,6 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .actions import TicketDraft, cited_sources, ticket_prompt
 from .brain import CallBrain
 from .llm import Gemini, draft_ticket
+from .pricing import compute_cost, load_prices
 from .protocol import FrameError, Speaker, parse_audio_frame
 from .retrieval import KnowledgeSearch
 from .stt import SpeakerStream, make_client
@@ -122,6 +123,13 @@ async def call_socket(ws: WebSocket):
             await asyncio.wait(list(brain.tasks), timeout=6)
         await brain.close()
         log.info("call %s metrics: %s", call_id, brain.metrics)
+        if call_id:
+            stt_seconds = {sp.label: s.clock.total_ms / 1000 for sp, s in streams.items()}
+            usage = brain.usage(stt_seconds)
+            cost = compute_cost(usage, load_prices())   # re-read so edits to pricing.yaml apply at once
+            await outbox.put({"type": "cost", "callId": call_id, "usage": usage, **cost})
+            log.info("call %s cost: $%s (missing prices: %s)", call_id, cost["totalUsd"], cost["missingPrices"])
+            asyncio.create_task(_save_metrics(call_id, usage, cost))
         await outbox.put(None)
         try:
             await asyncio.wait_for(tasks[0], timeout=2)
@@ -130,6 +138,17 @@ async def call_socket(ws: WebSocket):
         for t in tasks:
             t.cancel()
         log.info("call %s ended", call_id)
+
+
+async def _save_metrics(call_id: str, usage: dict, cost: dict) -> None:
+    """Operational numbers only (no transcript, no customer data) -> Firestore metrics/{callId}."""
+    global _store
+    try:
+        if _store is None:
+            _store = TicketStore()
+        await _store.save_metrics(call_id, {"usage": usage, "cost": cost})
+    except Exception:
+        log.exception("saving metrics for call %s failed", call_id)
 
 
 # ---------- post-call actions (HTTP, so they work after the WebSocket has closed) ----------

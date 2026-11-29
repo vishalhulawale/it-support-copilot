@@ -17,6 +17,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 
+from .config import settings
 from .llm import Understanding
 
 log = logging.getLogger(__name__)
@@ -85,6 +86,7 @@ class CallBrain:
         self._last_interim_len = 0
         self.metrics = {"gemini_calls": 0, "gemini_hedges": 0, "searches": 0,
                         "tokens_in": 0, "tokens_out": 0, "tokens_thinking": 0}
+        self.by_model: dict[str, dict] = {}   # per-model token counts for the cost card
 
     # ---- entry point (called for every transcript event, never blocks) ----
 
@@ -132,14 +134,29 @@ class CallBrain:
         """Latency from the moment the gateway received the audio to now."""
         return int((ev.get("lagMs") or 0) + (self.now() - ev["receivedAt"]) * 1000)
 
+    def _model(self, name: str) -> dict:
+        return self.by_model.setdefault(name, {"calls": 0, "in": 0, "out": 0, "thinking": 0, "hedges": 0})
+
     def _count(self, usage: dict) -> None:
         self.metrics["gemini_calls"] += 1
         self.metrics["tokens_in"] += usage["in"]
         self.metrics["tokens_out"] += usage["out"]
         self.metrics["tokens_thinking"] += usage["thinking"]
+        m = self._model(usage.get("model", "unknown"))
+        m["calls"] += 1
+        for k in ("in", "out", "thinking"):
+            m[k] += usage[k]
 
-    def _on_hedge(self) -> None:
-        self.metrics["gemini_hedges"] += 1
+    def _hedge_counter(self, model: str):
+        def on_hedge():
+            self.metrics["gemini_hedges"] += 1
+            self._model(model)["hedges"] += 1
+        return on_hedge
+
+    def usage(self, stt_seconds: dict[str, float]) -> dict:
+        """Everything that costs money on this call (see pricing.py)."""
+        return {"sttSeconds": stt_seconds, "gemini": self.by_model, "searches": self.metrics["searches"],
+                "streamAssist": 0, "agentEngineCalls": 0}  # neither is on the live in-call path
 
     @staticmethod
     def _merge(into: list[str], new: list[str]) -> None:
@@ -150,7 +167,7 @@ class CallBrain:
     async def _understand(self, ev: dict, history: list[str]) -> None:
         try:
             u, usage, ms = await hedged(lambda: self.gemini.understand(history, ev["text"]),
-                                        HEDGE_AFTER_S, self._on_hedge)
+                                        HEDGE_AFTER_S, self._hedge_counter(settings.understand_model))
             self._count(usage)
         except Exception as e:
             log.warning("understand failed: %s", e)
@@ -188,13 +205,14 @@ class CallBrain:
 
     async def _fix_card(self, key: str, u: Understanding, ev: dict) -> None:
         await self.emit({"type": "fixcard_pending", "key": key, "query": u.searchQuery,
-                         "fromInterim": not ev["isFinal"]})
+                         "fromInterim": not ev["isFinal"],
+                         "timing": {"sinceAudioMs": self._ms_since_audio(ev)}})  # = retrieval started
         try:
             snippets, search_ms = await self.search.search(u.searchQuery)
             self.metrics["searches"] += 1
             card, usage, card_ms = await hedged(
                 lambda: self.gemini.fix_card(u, self.history + [ev["text"]], snippets),
-                HEDGE_AFTER_S + 1.0, self._on_hedge)
+                HEDGE_AFTER_S + 1.0, self._hedge_counter(settings.card_model))
             self._count(usage)
         except Exception as e:
             log.warning("fix card failed: %s", e)

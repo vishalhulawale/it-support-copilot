@@ -103,7 +103,7 @@ class Gemini:
                     raise
                 await asyncio.sleep(backoff_s(attempt))
         ms = int((time.perf_counter() - t0) * 1000)
-        return parse_json(resp.text, schema), usage_of(resp), ms
+        return parse_json(resp.text, schema), {**usage_of(resp), "model": model}, ms
 
     async def understand(self, history: list[str], latest: str):
         prompt = ("Earlier customer utterances (oldest first):\n"

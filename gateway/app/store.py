@@ -67,6 +67,10 @@ class TicketStore:
             asyncio.create_task(self._import(kb_uri))  # indexing takes minutes; don't make the engineer wait
         return {"ticketId": ticket_id, "kbDoc": kb_uri}
 
+    async def save_metrics(self, call_id: str, doc: dict) -> None:
+        await self.db.collection("metrics").document(call_id).set(
+            {**doc, "callId": call_id, "savedAt": firestore.SERVER_TIMESTAMP})
+
     def _upload(self, uri: str, text: str) -> None:
         bucket, path = uri[5:].split("/", 1)
         self.gcs.bucket(bucket).blob(path).upload_from_string(text, content_type="text/plain; charset=utf-8")

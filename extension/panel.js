@@ -212,6 +212,36 @@ function renderCard(ev) {
   if (lat.fix == null) { lat.fix = t.sinceAudioMs; renderLatency(); }
 }
 
+// ---------- cost of this call (sent by the gateway when the call ends) ----------
+function money(usd, inr) {
+  if (usd == null) return "–";
+  const u = usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(3)}`;
+  return inr != null ? `₹${inr.toFixed(2)} / ${u}` : u;
+}
+
+function renderCost(ev) {
+  const card = el("article", "card cost");
+  const total = ev.complete ? money(ev.totalUsd, ev.totalInr) : `${money(ev.totalUsd, ev.totalInr)} + unpriced items`;
+  card.append(el("h2", null, `This call cost ${total}`));
+  const list = el("ul", "costlist");
+  const rate = ev.totalInr != null && ev.totalUsd ? ev.totalInr / ev.totalUsd : null;
+  for (const i of ev.items) {
+    const qty = i.unit === "tokens" ? `${Math.round(i.qty).toLocaleString()} tokens`
+      : i.unit === "min" ? `${i.qty.toFixed(2)} min` : `${i.qty} ${i.unit}`;
+    const li = el("li");
+    li.append(el("span", null, `${i.name} · ${qty}`),
+              el("span", "amt", i.usd == null ? "price missing" : money(i.usd, rate != null ? i.usd * rate : null)));
+    list.append(li);
+  }
+  card.append(list);
+  if (ev.missingPrices.length) {
+    card.append(el("div", "cardmeta", "Fill in gateway/pricing.yaml to price every item."));
+  } else if (ev.pricesCheckedOn) {
+    card.append(el("div", "cardmeta", `Unit prices checked ${ev.pricesCheckedOn}.`));
+  }
+  els.cards.prepend(card);
+}
+
 // ---------- events from the gateway ----------
 function render(ev) {
   switch (ev.type) {
@@ -227,6 +257,7 @@ function render(ev) {
     case "fixcard_error": return renderCardError(ev);
     case "fixcard": return renderCard(ev);
     case "fixcard_superseded": return supersede(ev);
+    case "cost": return renderCost(ev);
   }
 }
 
