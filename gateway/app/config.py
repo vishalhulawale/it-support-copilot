@@ -1,0 +1,25 @@
+"""Settings, read once from the repo-root .env (like Spring's application.properties)."""
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
+
+@dataclass(frozen=True)  # frozen = immutable, like a Java record
+class Settings:
+    project: str = os.environ.get("GCP_PROJECT_ID", "")
+    # Spike A: chirp_3 + hi-IN is only served from the "us"/"eu" multi-regions.
+    stt_location: str = os.environ.get("STT_LOCATION", "us")
+    stt_model: str = "chirp_3"
+    stt_languages: list[str] = field(default_factory=lambda: ["hi-IN", "en-IN"])
+    sample_rate: int = 16000
+    # Google closes a streaming session after ~5 min, so we roll over to a new one before that.
+    stt_soft_restart_s: float = 240.0  # restart at the next final result after this age
+    stt_hard_restart_s: float = 285.0  # restart no matter what after this age
+
+
+settings = Settings()
