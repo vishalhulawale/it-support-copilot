@@ -54,6 +54,7 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 
 ### Waiting on the user
 - [ ] GE web app identity: console → app → Integration shows "choose an identity provider" (**Use Google Identity** vs Workforce Identity Federation). Needed to open the GE web app and test the agent end to end.
+  - **BLOCKED (29 Nov):** "Use Google Identity" fails with `Error while setting up AclConfig: Project 818923029074 does not belong to any GCP Organization.` The GE **web app** needs the project inside an Organization (Cloud Identity or Workspace). The **APIs** (search, streamAssist, agent registration, Agent Engine) all work without one. Options presented to the user.
 
 ### Next steps (Claude; each needs the user's OK)
 1. After identity is set: test "Support Copilot Agent" in the GE web app → M0 done
