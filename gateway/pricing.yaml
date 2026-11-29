@@ -1,39 +1,47 @@
 # Unit prices for the per-call cost card (USD unless noted).
 #
-# >>> FILL THESE IN from the official pricing pages below, then restart the gateway. <<<
-# Every value left as `null` is listed as "price missing" on the cost card, so the card never
-# shows a made-up number. Note the date you checked each price; they change often.
+# Pre-filled on 29 Nov 2026 from the official Google Cloud pricing pages (list prices, first volume
+# tier, no discounts / savings plans). VERIFY before quoting them in the video; they change often.
+# A value left as `null` is listed as "price missing" on the cost card, never guessed.
 
-checked_on: null            # e.g. "2026-11-30"
+checked_on: "2026-11-29"
 
 currency:
-  usd_to_inr: null          # e.g. 84.5  (any FX source; note it in the video)
+  # xe.com mid-market rate, 29 Nov 2026 12:37 UTC: 1 USD = 92.9842 INR
+  usd_to_inr: 92.98
 
 speech_to_text:
-  # https://cloud.google.com/speech-to-text/pricing  -> Speech-to-Text V2, standard recognition models
-  # (Chirp 3), streaming, price per minute of audio. Billed per stream, so two speakers = 2x minutes.
-  per_minute: null
+  # https://cloud.google.com/speech-to-text/pricing
+  # "Speech-to-Text V2 API > Standard recognition models > Recognition (sku 3099-B70F-0949),
+  #  0 to 500,000 minutes: $0.016 / 1 minute". Standard models include "chirp (Speech-to-Text V2 only)".
+  # "Each request is rounded up to the nearest increment of 1 seconds". Billed per stream (2 speakers = 2x).
+  per_minute: 0.016
 
 gemini:
-  # https://cloud.google.com/vertex-ai/generative-ai/pricing  -> per 1M tokens, text input / text output.
-  # Thinking tokens are billed as output.
+  # https://cloud.google.com/vertex-ai/generative-ai/pricing  (now titled "Agent Platform Pricing")
+  # Global endpoint, per 1M tokens, standard (not batch / priority). Output includes reasoning tokens.
   gemini-3.5-flash-lite:
-    input_per_1m: null
-    output_per_1m: null
+    input_per_1m: 0.30       # "Input (text, image, video, audio) – Global $0.30"
+    output_per_1m: 2.50      # "Text output (response and reasoning) – Global $2.50"
   gemini-3.5-flash:
-    input_per_1m: null
-    output_per_1m: null
+    input_per_1m: 1.50
+    output_per_1m: 9.00
 
 data_store_search:
-  # https://cloud.google.com/generative-ai-app-builder/pricing  -> Search (data store) queries, per 1,000.
-  # If your Gemini Enterprise licence covers these queries, put 0 and say so in the video.
-  per_1000_queries: null
+  # https://cloud.google.com/generative-ai-app-builder/pricing  ("Agent Search pricing")
+  # "Search Standard Edition $1.50 / 1,000 query; Search Enterprise Edition $4.00 / 1,000 query".
+  # Our Gemini Enterprise app is SEARCH_TIER_ENTERPRISE, so we use the Enterprise price (upper bound):
+  # the page doesn't say whether Gemini Enterprise per-user licences cover data-store queries.
+  per_1000_queries: 4.00
 
 stream_assist:
-  # Gemini Enterprise streamAssist ("Deep answer" button). Usually covered by the per-user licence -> 0.
+  # Not listed per query on the pricing pages (Gemini Enterprise is licensed per user). Not on the live
+  # in-call path, so it is 0 per call; leave null until we price the "Deep answer" button.
   per_query: null
 
 agent_engine:
-  # https://cloud.google.com/vertex-ai/pricing#vertex-ai-agent-engine  -> vCPU-hour + GiB-hour.
-  # Rough per-request estimate: (vCPU price * 1 vCPU + GiB price * 2 GiB) * seconds_per_call / 3600.
-  per_call: null
+  # https://cloud.google.com/vertex-ai/pricing  (now "Gemini platform pricing" > Agents)
+  # "Agent Compute $0.085 / 1 hour (vCPU)", "Agent Memory (RAM) $0.009 / 1 gibibyte hour".
+  # Our agent: 1 vCPU + 2 GiB, ~10 s per request -> (0.085 + 2 * 0.009) * 10 / 3600 = $0.00029.
+  # (Gemini tokens used inside the agent are billed separately.) Not on the live in-call path.
+  per_call: 0.00029
