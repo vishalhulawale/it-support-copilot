@@ -25,6 +25,19 @@ English terms in Latin script (see the language tags). Gemini then rewrites each
 Hinglish and canonicalises spoken codes ("ERR पे 502" → `ERR_PAY_502`, "ACR 10156" → `ACR-10156`) before
 search and display.
 
+Honesty notes:
+- The 15 test clips (29 Nov 2026) are **synthetic**: ElevenLabs text-to-speech with four different Indian
+  Hindi voices (2 male, 2 female), Hindi words written in Devanagari so they are pronounced naturally.
+  Studio-clean TTS is easier than a real phone/Meet call; human recordings will replace them before the video.
+- The first run scored only 5/13 error codes: speech was right, but Gemini invented its own spellings
+  (`ERR_DB_5003` for `DB_TIMEOUT_5003`). We now give the understanding prompt Acme's error-code catalogue
+  (`gateway/app/error_codes.py`, kept in sync with the KB by a test) → 13/13. Account IDs are canonicalised
+  in code (`ACR-` + 5 digits), not by the model.
+- The scorer treats spacing ("roll back"/"rollback") and spoken code forms ("DB time out 5003") the same in
+  reference and transcript; real slips ("pe" → "par", "key" → "ki") still count.
+- The latency and cost tables below were measured before the catalogue was added to the prompt
+  (≈ +350 input tokens per understanding call, ≈ +$0.0005 per call).
+
 **3. Cost.** Usage is counted on every call by the gateway (audio seconds per stream, Gemini tokens per
 model, search queries) and multiplied by the unit prices in `gateway/pricing.yaml`. The panel shows the
 total at the end of each call, and Firestore keeps it per call in `metrics/{callId}`.

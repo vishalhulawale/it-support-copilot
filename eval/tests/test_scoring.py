@@ -36,3 +36,11 @@ def test_expected_texts_normalise_to_their_entities():
             assert c.lower() in words, it["id"]
         for a in it["accountIds"]:
             assert a.lower().replace("-", "") in words, it["id"]
+
+
+def test_spoken_code_forms_become_the_code_token():
+    assert normalise("DB time out 5003 aata hai") == ["db_timeout_5003", "aata", "hai"]
+    assert normalise("got deploy error health check") == ["got", "deploy_err_healthcheck"]
+    assert normalise("certificate expired 495") == ["cert_expired_495"]
+    assert normalise("Pay 504 aa raha hai")[0] == "err_pay_504"          # customers drop the ERR
+    assert normalise("Nova Pay ka roll back") == ["novapay", "ka", "rollback"]

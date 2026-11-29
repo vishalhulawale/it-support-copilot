@@ -1,6 +1,6 @@
 # Measured metrics – Support Voice Copilot (EchoOps)
 
-Generated 2026-11-29 21:46 from `eval/results/`. Every number below was measured on real Google Cloud calls (Chirp 3, Gemini, Gemini Enterprise data store), not estimated.
+Generated 2026-11-29 22:03 from `eval/results/`. Every number below was measured on real Google Cloud calls (Chirp 3, Gemini, Gemini Enterprise data store), not estimated.
 
 Reviewer asks: (1) sub-second latency with simultaneous customer + engineer streams, (2) Hindi–English code-switching, (3) measured AI cost per call.
 
@@ -31,6 +31,19 @@ English terms in Latin script (see the language tags). Gemini then rewrites each
 Hinglish and canonicalises spoken codes ("ERR पे 502" → `ERR_PAY_502`, "ACR 10156" → `ACR-10156`) before
 search and display.
 
+Honesty notes:
+- The 15 test clips (29 Nov 2026) are **synthetic**: ElevenLabs text-to-speech with four different Indian
+  Hindi voices (2 male, 2 female), Hindi words written in Devanagari so they are pronounced naturally.
+  Studio-clean TTS is easier than a real phone/Meet call; human recordings will replace them before the video.
+- The first run scored only 5/13 error codes: speech was right, but Gemini invented its own spellings
+  (`ERR_DB_5003` for `DB_TIMEOUT_5003`). We now give the understanding prompt Acme's error-code catalogue
+  (`gateway/app/error_codes.py`, kept in sync with the KB by a test) → 13/13. Account IDs are canonicalised
+  in code (`ACR-` + 5 digits), not by the model.
+- The scorer treats spacing ("roll back"/"rollback") and spoken code forms ("DB time out 5003") the same in
+  reference and transcript; real slips ("pe" → "par", "key" → "ki") still count.
+- The latency and cost tables below were measured before the catalogue was added to the prompt
+  (≈ +350 input tokens per understanding call, ≈ +$0.0005 per call).
+
 **3. Cost.** Usage is counted on every call by the gateway (audio seconds per stream, Gemini tokens per
 model, search queries) and multiplied by the unit prices in `gateway/pricing.yaml`. The panel shows the
 total at the end of each call, and Firestore keeps it per call in `metrics/{callId}`.
@@ -52,9 +65,38 @@ Measured from the moment the gateway received the audio at the end of the uttera
 | **Fix card ready (from the triggering words)** | 10 | 4.34 s | 4.78 s | 5.00 s |
 | Fix card shown before the customer stopped talking | 5 | 10.06 s | 10.34 s | 10.41 s |
 
-## Code-switching
+## Code-switching (Hindi–English) – 2026-11-29 22:03
 
-_Not measured yet._ Record the 15 utterances (`eval/codeswitch/README.md`), then run `eval/codeswitch/run_codeswitch.py`.
+Pipeline: Chirp 3 streaming (`hi-IN` + `en-IN`, us) → Gemini normalises to Latin-script Hinglish and extracts entities. WER after normalisation (codes as one token, lower-case, no punctuation, common transliteration variants folded; see `eval/codeswitch/scoring.py`).
+
+| Metric | Value |
+|---|---|
+| Utterances | 15 (skipped: none) |
+| **WER (Latin-script Hinglish, after normalisation)** | **2.7%** |
+| WER – balanced | 4.3% |
+| WER – english-heavy | 2.2% |
+| WER – hindi-heavy | 1.9% |
+| **Error-code exact match** | **13/13** |
+| **Account-ID exact match** | **3/3** |
+| False entities on utterances without codes | 0 |
+
+| ID | Mix | WER | Code | Acct | Chirp language tags | Copilot text |
+|---|---|---|---|---|---|---|
+| cs01 | hindi-heavy | 0% | ✓ | ✓ | hi-IN×3 | Hello, main Kirana Mart se bol raha hoon. hamare UPI payments fail ho rahe hain. Error aa  |
+| cs02 | hindi-heavy | 0% | ✓ | ✓ | hi-IN×1, en-IN×1 | Hamara account id hai ACR12051. Please jaldi check kijiye. |
+| cs03 | balanced | 8% | ✓ | ✓ | hi-IN×3 | login nahi ho raha. SSO se Okta pay error dikha raha hai auth 401 SSO. |
+| cs04 | english-heavy | 0% | ✓ | ✓ | en-IN×1, hi-IN×1 | Since this morning, our API calls are failing with rate 429. Matlab too many requests aa r |
+| cs05 | hindi-heavy | 12% | ✓ | ✓ | hi-IN×2 | Checkout par pay wala 502 error aa raha hai. sab customers ka order fail ho raha hai. |
+| cs06 | balanced | 0% | ✓ | ✓ | hi-IN×2, ×1 | webhooks ka signature reject ho raha hai WH_SIG_401 kal humne secret rotate kiya tha. |
+| cs07 | english-heavy | 7% | ✓ | ✓ | hi-IN×2 | aur custom domain certificate expire ho gaya lagta hai. Browser mein cert expired 495 dikh |
+| cs08 | hindi-heavy | 0% | ✓ | ✓ | hi-IN×2 | Storefront bahut slow hai. Reports export karte waqt DB timeout 5003 aata hai. |
+| cs09 | balanced | 7% | ✓ | ✓ | hi-IN×2 | Inventory sync mein INV sync 422 error aa raha hai. Kuch SKU ki quantity galat hai. |
+| cs10 | hindi-heavy | 0% | ✓ | ✓ | hi-IN×2, en-IN×1 | Ek customer ko do baar charge ho gaya. Log mein pay 409 dikh raha hai. account ACR 13591 |
+| cs11 | balanced | 0% | ✓ | ✓ | hi-IN×3 | admin user lock ho gaya hai. Auth 423 locked aa raha hai. Password reset bhi kaam nahi kar |
+| cs12 | english-heavy | 0% | ✓ | ✓ | en-IN×1, hi-IN×1 | We deployed the new release and got deploy error health check. Ab automatically roll back  |
+| cs13 | hindi-heavy | 0% | ✓ | ✓ | hi-IN×3 | Payment provider timeout de raha hai. Pay 504 aa raha hai. Nova Pay ka status page bhi dek |
+| cs14 | balanced | 8% | ✓ | ✓ | hi-IN×2 | shayad API ki sandbox wali thi. Live mein auth 401 API key aa raha hai. |
+| cs15 | hindi-heavy | 0% | ✓ | ✓ | en-IN×1, hi-IN×3 | Thank you. Problem solve ho gaya. Ab orders aa rahe hain. Account ACR 10937 ka ticket clos |
 
 ## Cost per call – 2026-11-29 21:39 (repriced with pricing.yaml)
 

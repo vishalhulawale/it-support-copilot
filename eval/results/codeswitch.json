@@ -1,0 +1,417 @@
+[
+ {
+  "id": "cs01",
+  "mix": "hindi-heavy",
+  "say": "Hello, main Kirana Mart se bol raha hoon. Hamare UPI payments fail ho rahe hain, error aa raha hai E R R pay U P I four zero eight.",
+  "expected": "hello main kirana mart se bol raha hoon hamare UPI payments fail ho rahe hain error aa raha hai ERR_PAY_UPI_408",
+  "errorCodes": [
+   "ERR_PAY_UPI_408"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "हेलो, मैं किराना मार्ट से बोल रहा हूं। हमारे UPI पेमेंट्स फेल हो रहे हैं। Error aa raha hai ERR pay UPI 408.",
+   "latin": "Hello, main Kirana Mart se bol raha hoon. hamare UPI payments fail ho rahe hain. Error aa raha hai ERR pay UPI 408.",
+   "errorCodes": [
+    "ERR_PAY_UPI_408"
+   ],
+   "accountIds": [],
+   "langs": {
+    "hi-IN": 3
+   }
+  },
+  "wer": 0.0,
+  "wordErrors": 0,
+  "refWords": 20,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs02",
+  "mix": "hindi-heavy",
+  "say": "Hamara account ID hai A C R one two zero five one, please jaldi check kijiye.",
+  "expected": "hamara account ID hai ACR-12051 please jaldi check kijiye",
+  "errorCodes": [],
+  "accountIds": [
+   "ACR-12051"
+  ],
+  "hyp": {
+   "raw": "हमारा अकाउंट आईडी है ACR12051. प्लीज जल्दी चेक कीजिए।",
+   "latin": "Hamara account id hai ACR12051. Please jaldi check kijiye.",
+   "errorCodes": [],
+   "accountIds": [
+    "ACR-12051"
+   ],
+   "langs": {
+    "hi-IN": 1,
+    "en-IN": 1
+   }
+  },
+  "wer": 0.0,
+  "wordErrors": 0,
+  "refWords": 9,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs03",
+  "mix": "balanced",
+  "say": "Login nahi ho raha SSO se, Okta pe error dikha raha hai auth four zero one SSO.",
+  "expected": "login nahi ho raha SSO se okta pe error dikha raha hai AUTH_401_SSO",
+  "errorCodes": [
+   "AUTH_401_SSO"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "लॉगिन नहीं हो रहा। SSO से Okta pay error dikha raha hai auth 401 SSO.",
+   "latin": "login nahi ho raha. SSO se Okta pay error dikha raha hai auth 401 SSO.",
+   "errorCodes": [
+    "AUTH_401_SSO"
+   ],
+   "accountIds": [],
+   "langs": {
+    "hi-IN": 3
+   }
+  },
+  "wer": 0.07692307692307693,
+  "wordErrors": 1,
+  "refWords": 13,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs04",
+  "mix": "english-heavy",
+  "say": "Since this morning our API calls are failing with rate four two nine, matlab too many requests aa raha hai.",
+  "expected": "since this morning our API calls are failing with RATE_429 matlab too many requests aa raha hai",
+  "errorCodes": [
+   "RATE_429"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "Since this morning, our API calls are failing with rate 429. मतलब टू मेनी रिक्वेस्ट आ रहा है।",
+   "latin": "Since this morning, our API calls are failing with rate 429. Matlab too many requests aa raha hai.",
+   "errorCodes": [
+    "RATE_429"
+   ],
+   "accountIds": [],
+   "langs": {
+    "en-IN": 1,
+    "hi-IN": 1
+   }
+  },
+  "wer": 0.0,
+  "wordErrors": 0,
+  "refWords": 17,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs05",
+  "mix": "hindi-heavy",
+  "say": "Checkout pe pay wala five zero two error aa raha hai, sab customers ka order fail ho raha hai.",
+  "expected": "checkout pe pay wala ERR_PAY_502 error aa raha hai sab customers ka order fail ho raha hai",
+  "errorCodes": [
+   "ERR_PAY_502"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "चेकआउट पर पे वाला 502 एरर आ रहा है। सब कस्टमर्स का ऑर्डर फेल हो रहा है।",
+   "latin": "Checkout par pay wala 502 error aa raha hai. sab customers ka order fail ho raha hai.",
+   "errorCodes": [
+    "ERR_PAY_502"
+   ],
+   "accountIds": [],
+   "langs": {
+    "hi-IN": 2
+   }
+  },
+  "wer": 0.11764705882352941,
+  "wordErrors": 2,
+  "refWords": 17,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs06",
+  "mix": "balanced",
+  "say": "Webhooks ka signature reject ho raha hai, W H sig four zero one, kal humne secret rotate kiya tha.",
+  "expected": "webhooks ka signature reject ho raha hai WH_SIG_401 kal humne secret rotate kiya tha",
+  "errorCodes": [
+   "WH_SIG_401"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "वेब बुक्स का सिग्नेचर रिजेक्ट हो रहा है। WH6401 कल हमने सीक्रेट रोटेट किया था।",
+   "latin": "webhooks ka signature reject ho raha hai WH_SIG_401 kal humne secret rotate kiya tha.",
+   "errorCodes": [
+    "WH_SIG_401"
+   ],
+   "accountIds": [],
+   "langs": {
+    "hi-IN": 2,
+    "": 1
+   }
+  },
+  "wer": 0.0,
+  "wordErrors": 0,
+  "refWords": 14,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs07",
+  "mix": "english-heavy",
+  "say": "Our custom domain certificate expire ho gaya lagta hai, browser mein cert expired four nine five dikha raha hai.",
+  "expected": "our custom domain certificate expire ho gaya lagta hai browser mein CERT_EXPIRED_495 dikha raha hai",
+  "errorCodes": [
+   "CERT_EXPIRED_495"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "और कस्टम डोमेन सर्टिफिकेट एक्सपायर हो गया लगता है। ब्राउज़र में शर्ट एक्सपायर्ड 495 दिखा रहा है।",
+   "latin": "aur custom domain certificate expire ho gaya lagta hai. Browser mein cert expired 495 dikha raha hai.",
+   "errorCodes": [
+    "CERT_EXPIRED_495"
+   ],
+   "accountIds": [],
+   "langs": {
+    "hi-IN": 2
+   }
+  },
+  "wer": 0.06666666666666667,
+  "wordErrors": 1,
+  "refWords": 15,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs08",
+  "mix": "hindi-heavy",
+  "say": "Storefront bahut slow hai, reports export karte waqt D B timeout five zero zero three aata hai.",
+  "expected": "storefront bahut slow hai reports export karte waqt DB_TIMEOUT_5003 aata hai",
+  "errorCodes": [
+   "DB_TIMEOUT_5003"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "स्टोर फ्रंट बहुत स्लो है। रिपोर्ट्स एक्सपोर्ट करते वक्त डीबी टाइम आउट 5003 आता है।",
+   "latin": "Storefront bahut slow hai. Reports export karte waqt DB timeout 5003 aata hai.",
+   "errorCodes": [
+    "DB_TIMEOUT_5003"
+   ],
+   "accountIds": [],
+   "langs": {
+    "hi-IN": 2
+   }
+  },
+  "wer": 0.0,
+  "wordErrors": 0,
+  "refWords": 11,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs09",
+  "mix": "balanced",
+  "say": "Inventory sync mein I N V sync four two two error aa raha hai, kuch SKUs ki quantity galat hai.",
+  "expected": "inventory sync mein INV_SYNC_422 error aa raha hai kuch SKUs ki quantity galat hai",
+  "errorCodes": [
+   "INV_SYNC_422"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "Inventory sync mein INV sync 422 error aa raha hai. कुछ एसकेयू की क्वांटिटी गलत है।",
+   "latin": "Inventory sync mein INV sync 422 error aa raha hai. Kuch SKU ki quantity galat hai.",
+   "errorCodes": [
+    "INV_SYNC_422"
+   ],
+   "accountIds": [],
+   "langs": {
+    "hi-IN": 2
+   }
+  },
+  "wer": 0.07142857142857142,
+  "wordErrors": 1,
+  "refWords": 14,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs10",
+  "mix": "hindi-heavy",
+  "say": "Ek customer ko do baar charge ho gaya, log mein pay four zero nine dikh raha hai, account A C R one three five nine one.",
+  "expected": "ek customer ko do baar charge ho gaya log mein ERR_PAY_409 dikh raha hai account ACR-13591",
+  "errorCodes": [
+   "ERR_PAY_409"
+  ],
+  "accountIds": [
+   "ACR-13591"
+  ],
+  "hyp": {
+   "raw": "एक कस्टमर को दो बार चार्ज हो गया। लॉग में पे 409 दिख रहा है। account ACR 13591",
+   "latin": "Ek customer ko do baar charge ho gaya. Log mein pay 409 dikh raha hai. account ACR 13591",
+   "errorCodes": [
+    "ERR_PAY_409"
+   ],
+   "accountIds": [
+    "ACR-13591"
+   ],
+   "langs": {
+    "hi-IN": 2,
+    "en-IN": 1
+   }
+  },
+  "wer": 0.0,
+  "wordErrors": 0,
+  "refWords": 16,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs11",
+  "mix": "balanced",
+  "say": "Admin user lock ho gaya hai, auth four two three locked aa raha hai, password reset bhi kaam nahi kar raha.",
+  "expected": "admin user lock ho gaya hai AUTH_423_LOCKED aa raha hai password reset bhi kaam nahi kar raha",
+  "errorCodes": [
+   "AUTH_423_LOCKED"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "एडमिन यूजर लॉक हो गया है। Auth 423 locked aa raha hai. पासवर्ड रिसेट भी काम नहीं कर रहा।",
+   "latin": "admin user lock ho gaya hai. Auth 423 locked aa raha hai. Password reset bhi kaam nahi kar raha.",
+   "errorCodes": [
+    "AUTH_423_LOCKED"
+   ],
+   "accountIds": [],
+   "langs": {
+    "hi-IN": 3
+   }
+  },
+  "wer": 0.0,
+  "wordErrors": 0,
+  "refWords": 17,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs12",
+  "mix": "english-heavy",
+  "say": "We deployed the new release and got deploy error health check, ab automatically rollback ho gaya hai.",
+  "expected": "we deployed the new release and got DEPLOY_ERR_HEALTHCHECK ab automatically rollback ho gaya hai",
+  "errorCodes": [
+   "DEPLOY_ERR_HEALTHCHECK"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "We deployed the new release and got deploy error health check. अब ऑटोमेटिकली रोल बैक हो गया है।",
+   "latin": "We deployed the new release and got deploy error health check. Ab automatically roll back ho gaya hai.",
+   "errorCodes": [
+    "DEPLOY_ERR_HEALTHCHECK"
+   ],
+   "accountIds": [],
+   "langs": {
+    "en-IN": 1,
+    "hi-IN": 1
+   }
+  },
+  "wer": 0.0,
+  "wordErrors": 0,
+  "refWords": 14,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs13",
+  "mix": "hindi-heavy",
+  "say": "Payment provider timeout de raha hai, pay five zero four aa raha hai, NovaPay ka status page bhi dekh liya.",
+  "expected": "payment provider timeout de raha hai ERR_PAY_504 aa raha hai novapay ka status page bhi dekh liya",
+  "errorCodes": [
+   "ERR_PAY_504"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "पेमेंट प्रोवाइडर टाइम आउट दे रहा है। Pay 504 aa raha hai. Nova Pay का स्टेटस पेज भी देख लिया।",
+   "latin": "Payment provider timeout de raha hai. Pay 504 aa raha hai. Nova Pay ka status page bhi dekh liya.",
+   "errorCodes": [
+    "ERR_PAY_504"
+   ],
+   "accountIds": [],
+   "langs": {
+    "hi-IN": 3
+   }
+  },
+  "wer": 0.0,
+  "wordErrors": 0,
+  "refWords": 17,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs14",
+  "mix": "balanced",
+  "say": "Shayad API key sandbox wali thi, live mein auth four zero one API key aa raha hai.",
+  "expected": "shayad API key sandbox wali thi live mein AUTH_401_APIKEY aa raha hai",
+  "errorCodes": [
+   "AUTH_401_APIKEY"
+  ],
+  "accountIds": [],
+  "hyp": {
+   "raw": "शायद एपीआई की सैंडबॉक्स वाली थी। लाइफ में ऑथ 401 API की आ रहा है।",
+   "latin": "shayad API ki sandbox wali thi. Live mein auth 401 API key aa raha hai.",
+   "errorCodes": [
+    "AUTH_401_APIKEY"
+   ],
+   "accountIds": [],
+   "langs": {
+    "hi-IN": 2
+   }
+  },
+  "wer": 0.08333333333333333,
+  "wordErrors": 1,
+  "refWords": 12,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ },
+ {
+  "id": "cs15",
+  "mix": "hindi-heavy",
+  "say": "Thank you, problem solve ho gaya, ab orders aa rahe hain. Account A C R one zero nine three seven ka ticket close kar dijiye.",
+  "expected": "thank you problem solve ho gaya ab orders aa rahe hain account ACR-10937 ka ticket close kar dijiye",
+  "errorCodes": [],
+  "accountIds": [
+   "ACR-10937"
+  ],
+  "hyp": {
+   "raw": "थैंक यू। प्रॉब्लम सॉल्व हो गया। अब ऑर्डर्स आ रहे हैं। अकाउंट ACR 10937 का टिकट क्लोज कर दीजिए।",
+   "latin": "Thank you. Problem solve ho gaya. Ab orders aa rahe hain. Account ACR 10937 ka ticket close kar dijiye.",
+   "errorCodes": [],
+   "accountIds": [
+    "ACR-10937"
+   ],
+   "langs": {
+    "en-IN": 1,
+    "hi-IN": 3
+   }
+  },
+  "wer": 0.0,
+  "wordErrors": 0,
+  "refWords": 18,
+  "codesOk": true,
+  "accountsOk": true,
+  "hasEntities": true
+ }
+]

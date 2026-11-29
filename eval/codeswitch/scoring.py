@@ -2,9 +2,11 @@
 
 Normalisation (applied to BOTH expected and hypothesis):
   1. error codes / account IDs in any spoken-ish spelling ("ERR pay 502", "ERR_PAY_502",
-     "ACR 10156") become one canonical token, so a code counts as one word;
+     "ACR 10156", "DB time out 5003", "pay 504" with the ERR dropped) become one canonical token,
+     so a code counts as one word;
   2. lower-case, punctuation removed;
-  3. common Hinglish transliteration variants folded (hu/hun -> hoon, nahin -> nahi ...),
+  3. spacing variants joined ("roll back" -> "rollback") and common Hinglish transliteration
+     variants folded (hu/hun -> hoon, nahin -> nahi, wakt -> waqt ...),
      because "nahin" vs "nahi" is a spelling choice, not a recognition error.
 """
 
@@ -20,7 +22,7 @@ KNOWN_CODES = [
 VARIANTS = {
     "hu": "hoon", "hun": "hoon", "hoon": "hoon", "hai": "hai", "hain": "hain",
     "nahin": "nahi", "nhi": "nahi", "nahi": "nahi",
-    "kijie": "kijiye",
+    "kijie": "kijiye", "wakt": "waqt", "vakt": "waqt",
     "humne": "hamne", "hamne": "hamne", "humara": "hamara", "hamaara": "hamara", "humare": "hamare",
     "mai": "main", "me": "mein", "mei": "mein",
     "pay": "pay", "plz": "please", "pls": "please",
@@ -30,8 +32,23 @@ VARIANTS = {
 ACCOUNT_RE = re.compile(r"\bACR[\s_-]*(\d[\s]*\d[\s]*\d[\s]*\d[\s]*\d)\b", re.I)
 
 
+# How a code part may be said aloud besides its letters ("ERR" -> "error", or dropped altogether).
+SPOKEN = {"ERR": r"(?:err|error)?", "CERT": r"(?:cert|certificate)"}
+
+# Words STT or the model may split or join differently; spacing is a spelling choice, not an error.
+JOINED = {"roll back": "rollback", "nova pay": "novapay", "web hooks": "webhooks", "time out": "timeout",
+          "health check": "healthcheck", "log in": "login"}
+
+
+def _part(p: str) -> str:
+    if p in SPOKEN:
+        return SPOKEN[p]
+    # letters/digits may be spaced out: "D B", "time out", "health check", "5 0 0 3"
+    return r"\s?".join(re.escape(ch) for ch in p)
+
+
 def _code_pattern(code: str) -> re.Pattern:
-    parts = [re.escape(p) for p in code.split("_")]
+    parts = [_part(p) for p in code.split("_")]
     return re.compile(r"\b" + r"[\s_-]*".join(parts) + r"\b", re.I)
 
 
@@ -43,6 +60,8 @@ def normalise(text: str) -> list[str]:
     for code, pat in CODE_PATTERNS:
         t = pat.sub(" " + code.lower() + " ", t)
     t = t.lower()
+    for split, joined in JOINED.items():
+        t = re.sub(r"\b" + split + r"\b", joined, t)
     t = re.sub(r"[^\w\s]", " ", t)          # keeps underscores inside code tokens
     return [VARIANTS.get(w, w) for w in t.split()]
 

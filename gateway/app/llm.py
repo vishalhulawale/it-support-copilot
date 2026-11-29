@@ -12,6 +12,7 @@ with JSON of that shape. pydantic ~ Jackson DTO + Bean Validation in one class.
 import asyncio
 import json
 import random
+import re
 import time
 
 from google import genai
@@ -19,6 +20,7 @@ from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
 
 from .config import settings
+from .error_codes import catalogue_text
 
 
 # ---------- output schemas ----------------------------------------------------
@@ -53,8 +55,13 @@ Return JSON only.
 - normalizedText: the LATEST utterance rewritten in Latin script, Hinglish style (Hindi words transliterated,
   English words kept in English). Fix obvious STT errors in technical terms.
 - entities: use everything said so far.
-  errorCodes: canonical upper-case codes with underscores, e.g. "ERR पे 502" or "error pay 502" -> "ERR_PAY_502",
-  "auth 401 SSO" -> "AUTH_401_SSO", "rate 429" -> "RATE_429".
+  errorCodes: codes the customer actually said, written EXACTLY as in the catalogue below. Customers read them
+  loosely ("ERR पे 502", "pay wala 502" -> "ERR_PAY_502"; "DB timeout 5003" -> "DB_TIMEOUT_5003";
+  "auth 423 locked" -> "AUTH_423_LOCKED"); STT may garble letters ("WH6401" -> "WH_SIG_401").
+  Only if no catalogue code fits, write the spoken code in upper case with underscores.
+  Never add a code for a symptom that has no spoken code, and never add browser/OS error names.
+  Catalogue:
+""" + catalogue_text() + """
   accountIds: like "ACR-10156" (spoken "ACR 10156"). products: Acme features mentioned (checkout, SSO, webhooks ...).
 - intent: short snake_case label of the customer's problem, "" if unclear.
 - sentiment: customer mood from -1 (very upset) to 1 (happy); 0 neutral.
@@ -109,7 +116,9 @@ class Gemini:
         prompt = ("Earlier customer utterances (oldest first):\n"
                   + ("\n".join(f"- {h}" for h in history[-6:]) or "- (none)")
                   + f"\n\nLATEST utterance:\n{latest}")
-        return await self._call(settings.understand_model, UNDERSTAND_SYSTEM, Understanding, prompt)
+        u, usage, ms = await self._call(settings.understand_model, UNDERSTAND_SYSTEM, Understanding, prompt)
+        u.entities.accountIds = canonical_accounts(u.entities.accountIds)
+        return u, usage, ms
 
     async def fix_card(self, u: Understanding, transcript: list[str], snippets: list[dict]):
         numbered = "\n\n".join(f"[{i}] {s['title']}\n{s['text']}" for i, s in enumerate(snippets))
@@ -130,6 +139,20 @@ async def draft_ticket(gemini: "Gemini", prompt: str):
 # ---------- helpers (pure, unit-tested) --------------------------------------------
 
 RETRIES = 3
+
+
+ACCOUNT_RE = re.compile(r"ACR[\s_-]*(\d{5})(?!\d)", re.I)
+
+
+def canonical_accounts(ids: list[str]) -> list[str]:
+    """'ACR12051', 'acr 12051', 'ACR-12051' -> one 'ACR-12051' (the model sometimes returns several spellings)."""
+    out = []
+    for i in ids:
+        m = ACCOUNT_RE.search(i.replace(" ", ""))
+        acct = f"ACR-{m.group(1)}" if m else i.strip()
+        if acct and acct not in out:   # keep order, drop duplicates
+            out.append(acct)
+    return out
 
 
 def is_retryable(code: int | None) -> bool:

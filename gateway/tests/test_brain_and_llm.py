@@ -190,3 +190,21 @@ def test_shipped_pricing_yaml_loads():
     from app.pricing import load_prices
     p = load_prices()
     assert "gemini-3.5-flash-lite" in p["gemini"]
+
+
+def test_error_code_catalogue_matches_kb():
+    # The gateway's copy must list exactly the codes in the KB's catalogue (data/error-codes.md).
+    import re
+    from pathlib import Path
+    from app.error_codes import KNOWN_CODES
+    from app.llm import UNDERSTAND_SYSTEM
+    md = (Path(__file__).resolve().parents[2] / "data" / "error-codes.md").read_text(encoding="utf-8")
+    kb = set(re.findall(r"^\| ([A-Z][A-Z0-9_]+) \|", md, flags=re.M))
+    assert kb == set(KNOWN_CODES)
+    assert all(code in UNDERSTAND_SYSTEM for code in KNOWN_CODES)
+
+
+def test_canonical_accounts_dedupes_spellings():
+    from app.llm import canonical_accounts
+    assert canonical_accounts(["ACR-12051", "ACR12051", "acr 12051"]) == ["ACR-12051"]
+    assert canonical_accounts(["ACR 13591", "ACR-10937"]) == ["ACR-13591", "ACR-10937"]
