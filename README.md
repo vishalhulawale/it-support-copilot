@@ -10,14 +10,14 @@ English, Hindi and Hinglish**. While the customer is still talking, it:
 4. tracks customer sentiment,
 5. after the call, drafts a ticket that the engineer edits and approves. **Nothing is saved without approval.**
 
-Every call also reports its latency and its **measured cost** (≈ ₹2.5 / $0.03 for the demo call).
+Every call also reports its latency and its **measured cost** (≈ ₹2.6 / $0.03 for the demo call).
 
-## Measured results (29 Nov 2026, details in [docs/metrics.md](docs/metrics.md))
+## Measured results (29 Nov 2026, gateway on Cloud Run; details in [docs/metrics.md](docs/metrics.md))
 | Reviewer ask | Result |
 |---|---|
-| Latency, customer + engineer streams at the same time | Final transcript **p50 0.9 s** (p95 1.1 s) for both speakers; fix card on screen ~10 s **before** the customer stops talking |
-| Hindi–English code-switching (15 utterances) | **WER 2.7 %**, error codes **13/13**, account IDs **3/3** |
-| Cost per call | **$0.027 (₹2.54)** for the 24 s demo call; ≈ $0.48 (₹45) for a 10-minute call |
+| Latency, customer + engineer streams at the same time | Final transcript **p50 0.6 s** (p95 0.8 s) for both speakers; fix card 2.7 s after the error code is said, ~11 s **before** the customer stops talking |
+| Hindi–English code-switching (15 utterances) | **WER 2.2 %**, error codes **13/13**, account IDs **3/3** |
+| Cost per call | **$0.028 (₹2.62)** for the 24 s demo call; ≈ $0.49 (₹45) for a 10-minute call |
 
 ## Architecture
 ```

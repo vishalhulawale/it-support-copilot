@@ -87,9 +87,10 @@ async def main(args):
     table = md_table(["Stage", "n", "p50", "p95", "max"], rows)
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     models = ", ".join(costs[-1]["usage"]["gemini"]) if costs else "?"
+    where = "on Cloud Run (us-central1)" if "run.app" in args.url else "on this PC"
     md = (f"## Latency – {stamp}\n\n"
           f"{args.runs} replays of the ERR_PAY_502 call, **customer and engineer streams at the same time** "
-          f"(2 × Chirp 3 streams, us), gateway on this PC, Gemini {models} (global), "
+          f"(2 × Chirp 3 streams, us), gateway {where}, Gemini {models} (global), "
           f"knowledge search on acme-kb.\n"
           f"Measured from the moment the gateway received the audio at the end of the utterance.\n\n{table}\n")
     RESULTS.mkdir(parents=True, exist_ok=True)
@@ -126,12 +127,33 @@ def cost_section(costs: list[dict], stamp: str) -> str:
     inr = f" (₹{total * rate:.2f})" if rate else ""
     rows.append(["**Total per call**", "", f"**${total:.5f}{inr}**" + ("" if complete else " + unpriced items")])
     secs = sum(costs[-1]["usage"]["sttSeconds"].values())
-    return (f"## Cost per call – {stamp}\n\n"
-            f"Measured usage, averaged over {n} replays of the ~24 s ERR_PAY_502 call with both streams "
-            f"(≈{secs:.0f} s of audio sent to Speech-to-Text per call). Unit prices: `gateway/pricing.yaml` "
-            f"(checked {prices.get('checked_on') or 'not yet'}). streamAssist and Agent Engine are not on the "
-            f"live path (0 per call). Hedged duplicate Gemini requests are included as an upper-bound estimate.\n\n"
-            + md_table(["Item", "Per call", "Cost"], rows) + "\n")
+    md = (f"## Cost per call – {stamp}\n\n"
+          f"Measured usage, averaged over {n} replays of the ~24 s ERR_PAY_502 call with both streams "
+          f"(≈{secs:.0f} s of audio sent to Speech-to-Text per call). Unit prices: `gateway/pricing.yaml` "
+          f"(checked {prices.get('checked_on') or 'not yet'}). streamAssist and Agent Engine are not on the "
+          f"live path (0 per call). Hedged duplicate Gemini requests are included as an upper-bound estimate.\n\n"
+          + md_table(["Item", "Per call", "Cost"], rows) + "\n")
+    return md + ten_minute_estimate(agg, costs[-1]["usage"]["sttSeconds"], prices, rate)
+
+
+def ten_minute_estimate(agg: dict, stt_seconds: dict, prices: dict, rate: float | None) -> str:
+    """Scale the measured call to a 10-minute call: STT scales with call length (both streams),
+    Gemini with how long the customer talks, search is capped by the number of fix cards (max 4)."""
+    stt_rate = (prices.get("speech_to_text") or {}).get("per_minute")
+    search_rate = (prices.get("data_store_search") or {}).get("per_1000_queries")
+    cust_s = stt_seconds.get("customer") or 0
+    if not (stt_rate and search_rate and cust_s):
+        return ""
+    stt = 2 * 10 * stt_rate
+    gemini = sum(a["usd"] for name, a in agg.items() if name.startswith("gemini")) / (cust_s / 60) * 10
+    search = 4 * search_rate / 1000
+    total = stt + gemini + search
+    inr = f" (₹{total * rate:.0f})" if rate else ""
+    return (f"\n**Estimate for a 10-minute call** (both people talking throughout): Speech-to-Text 2 streams × "
+            f"10 min × ${stt_rate} = ${stt:.2f}; Gemini scales with customer speech ≈ ${gemini:.2f}; knowledge "
+            f"search ≤ 4 fix cards = ${search:.3f}. Total ≈ **${total:.2f}{inr}**, about "
+            f"{stt / total:.0%} of it Speech-to-Text. Search is priced at the Enterprise-edition rate "
+            f"(upper bound, may be covered by the Gemini Enterprise licence).\n")
 
 
 if __name__ == "__main__":

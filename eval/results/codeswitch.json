@@ -37,7 +37,7 @@
   ],
   "hyp": {
    "raw": "हमारा अकाउंट आईडी है ACR12051. प्लीज जल्दी चेक कीजिए।",
-   "latin": "Hamara account id hai ACR12051. Please jaldi check kijiye.",
+   "latin": "Hamara account ID hai ACR12051. Please jaldi check kijiye.",
    "errorCodes": [],
    "accountIds": [
     "ACR-12051"
@@ -147,7 +147,7 @@
   "accountIds": [],
   "hyp": {
    "raw": "वेब बुक्स का सिग्नेचर रिजेक्ट हो रहा है। WH6401 कल हमने सीक्रेट रोटेट किया था।",
-   "latin": "webhooks ka signature reject ho raha hai WH_SIG_401 kal humne secret rotate kiya tha.",
+   "latin": "webhooks ka signature reject ho raha hai WH_SIG_401 Kal humne secret rotate kiya tha.",
    "errorCodes": [
     "WH_SIG_401"
    ],
@@ -175,7 +175,7 @@
   "accountIds": [],
   "hyp": {
    "raw": "और कस्टम डोमेन सर्टिफिकेट एक्सपायर हो गया लगता है। ब्राउज़र में शर्ट एक्सपायर्ड 495 दिखा रहा है।",
-   "latin": "aur custom domain certificate expire ho gaya lagta hai. Browser mein cert expired 495 dikha raha hai.",
+   "latin": "aur custom domain certificate expire ho gaya lagta hai Browser mein certificate expired 495 dikha raha hai.",
    "errorCodes": [
     "CERT_EXPIRED_495"
    ],
@@ -202,7 +202,7 @@
   "accountIds": [],
   "hyp": {
    "raw": "स्टोर फ्रंट बहुत स्लो है। रिपोर्ट्स एक्सपोर्ट करते वक्त डीबी टाइम आउट 5003 आता है।",
-   "latin": "Storefront bahut slow hai. Reports export karte waqt DB timeout 5003 aata hai.",
+   "latin": "Storefront bahut slow hai. Reports export karte waqt DB time out 5003 aata hai.",
    "errorCodes": [
     "DB_TIMEOUT_5003"
    ],
@@ -229,7 +229,7 @@
   "accountIds": [],
   "hyp": {
    "raw": "Inventory sync mein INV sync 422 error aa raha hai. कुछ एसकेयू की क्वांटिटी गलत है।",
-   "latin": "Inventory sync mein INV sync 422 error aa raha hai. Kuch SKU ki quantity galat hai.",
+   "latin": "Inventory sync mein INV_SYNC_422 error aa raha hai. Kuch SKU ki quantity galat hai.",
    "errorCodes": [
     "INV_SYNC_422"
    ],
@@ -288,7 +288,7 @@
   "accountIds": [],
   "hyp": {
    "raw": "एडमिन यूजर लॉक हो गया है। Auth 423 locked aa raha hai. पासवर्ड रिसेट भी काम नहीं कर रहा।",
-   "latin": "admin user lock ho gaya hai. Auth 423 locked aa raha hai. Password reset bhi kaam nahi kar raha.",
+   "latin": "Admin user lock ho gaya hai. Auth 423 locked aa raha hai. password reset bhi kaam nahi kar raha.",
    "errorCodes": [
     "AUTH_423_LOCKED"
    ],
@@ -343,7 +343,7 @@
   "accountIds": [],
   "hyp": {
    "raw": "पेमेंट प्रोवाइडर टाइम आउट दे रहा है। Pay 504 aa raha hai. Nova Pay का स्टेटस पेज भी देख लिया।",
-   "latin": "Payment provider timeout de raha hai. Pay 504 aa raha hai. Nova Pay ka status page bhi dekh liya.",
+   "latin": "payment provider timeout de raha hai. Pay 504 aa raha hai. Nova Pay ka status page bhi dekh liya.",
    "errorCodes": [
     "ERR_PAY_504"
    ],
@@ -370,7 +370,7 @@
   "accountIds": [],
   "hyp": {
    "raw": "शायद एपीआई की सैंडबॉक्स वाली थी। लाइफ में ऑथ 401 API की आ रहा है।",
-   "latin": "shayad API ki sandbox wali thi. Live mein auth 401 API key aa raha hai.",
+   "latin": "shayad API key sandbox wali thi live mein auth 401 API key aa raha hai",
    "errorCodes": [
     "AUTH_401_APIKEY"
    ],
@@ -379,8 +379,8 @@
     "hi-IN": 2
    }
   },
-  "wer": 0.08333333333333333,
-  "wordErrors": 1,
+  "wer": 0.0,
+  "wordErrors": 0,
   "refWords": 12,
   "codesOk": true,
   "accountsOk": true,

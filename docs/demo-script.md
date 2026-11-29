@@ -44,10 +44,10 @@ fix card time to appear on camera.
 | 0:07–0:12 | Click the toolbar icon → **Pop out** → three columns appear | "Our copilot sits beside Google Meet and listens to both sides of the call." |
 | 0:12–0:55 | Lines 1–5, full screen on the pop-out (Meet tab visible on the left) | Caption on line 3: "Hindi + English, error code caught live". Caption on line 4: "Fix found in company runbooks **before the customer finishes**". Zoom on the latency badge: "transcript ~0.9 s". |
 | 0:55–1:10 | Line 6–9, zoom on the Suggested reply card and the Similar past tickets | "It drafts a reply in the customer's own style, with sources." |
-| 1:10–1:20 | Line 10 → cost card, zoom | "And it measures what every call costs: about ₹2.5 for this one." |
+| 1:10–1:20 | Line 10 → cost card, zoom | "And it measures what every call costs: about ₹2.6 for this one." |
 | 1:20–1:38 | **Create ticket** → draft opens → change severity → **Approve & save** → "Saved as SUP-…" | "After the call, a ticket draft. Nothing is saved until the engineer approves." |
 | 1:38–1:50 | Gemini Enterprise app: ask "What did we promise Metro Gadgets?" → answer with the commitments | "Every approved call becomes searchable knowledge for the whole team." |
-| 1:50–2:00 | Metrics slide (screenshot of `docs/metrics.md` tables): latency p50/p95, WER 2.7 %, codes 13/13, cost per call | "Measured, not claimed: sub-second transcripts, Hinglish handled, cost per call known." |
+| 1:50–2:00 | Metrics slide (screenshot of `docs/metrics.md` tables): latency p50/p95, WER 2.2 %, codes 13/13, cost per call | "Measured, not claimed: sub-second transcripts, Hinglish handled, cost per call known." |
 
 ## Plan B (no second person / bad network)
 Tick **Replay mode** in the pop-out and press Start: the bundled clip (lines 2–5, synthetic Hinglish voice)
@@ -57,4 +57,4 @@ replayed from a recording". Everything downstream (transcript, fix card, cost) i
 ## After recording
 - `bash gateway/deploy.sh cool`
 - Check billing in the console.
-- Use the real per-call cost from the take in the caption (don't reuse ₹2.54 if the take differs).
+- Use the real per-call cost from the take in the caption (don't reuse ₹2.62 if the take differs).

@@ -56,6 +56,7 @@ async def require_key(x_copilot_key: str | None = Header(default=None)):
         raise HTTPException(401, "access key missing or wrong")
 
 
+@app.get("/health")   # Cloud Run's front end reserves /healthz, so use /health there
 @app.get("/healthz")
 async def healthz():
     return {"ok": True}
