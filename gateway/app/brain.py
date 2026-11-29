@@ -70,6 +70,10 @@ class CallBrain:
         self.emit = emit
         self.now = now
         self.history: list[str] = []          # raw customer finals
+        self.dialogue: list[dict] = []        # finals from both speakers, for the ticket draft
+        self._dialogue_by_seq: dict[int, dict] = {}
+        self.card_list: list[dict] = []       # fix cards shown (for the ticket draft)
+        self.started = time.time()
         self.tasks: set[asyncio.Task] = set()
         self.cards: set[str] = set()          # card keys already started
         self.superseded: set[str] = set()     # intent-only cards replaced by an error-code card
@@ -85,8 +89,15 @@ class CallBrain:
     # ---- entry point (called for every transcript event, never blocks) ----
 
     def on_transcript(self, ev: dict) -> None:
-        if ev.get("speaker") != "customer" or not ev.get("text"):
+        if not ev.get("text"):
             return
+        if ev["isFinal"]:
+            line = {"speaker": ev["speaker"], "text": ev["text"], "normalized": None}
+            self.dialogue.append(line)
+            if ev["speaker"] == "customer":
+                self._dialogue_by_seq[ev["seq"]] = line
+        if ev["speaker"] != "customer":
+            return  # only the customer's speech drives insights and fix cards
         ev = {**ev, "receivedAt": self.now()}
         if ev["isFinal"]:
             self._last_interim_len = 0
@@ -107,6 +118,9 @@ class CallBrain:
         t = asyncio.create_task(coro)
         self.tasks.add(t)
         t.add_done_callback(self.tasks.discard)
+
+    def entities(self) -> dict:
+        return {"errorCodes": self.error_codes, "accountIds": self.account_ids, "products": self.products}
 
     async def close(self) -> None:
         for t in list(self.tasks):
@@ -148,6 +162,8 @@ class CallBrain:
                 if nxt:
                     self._start_interim(nxt)
 
+        if ev["isFinal"] and ev["seq"] in self._dialogue_by_seq:
+            self._dialogue_by_seq[ev["seq"]]["normalized"] = u.normalizedText
         self._merge(self.error_codes, u.entities.errorCodes)
         self._merge(self.account_ids, u.entities.accountIds)
         self._merge(self.products, u.entities.products)
@@ -192,6 +208,7 @@ class CallBrain:
             if 0 <= i < len(snippets) and snippets[i]["title"] not in seen:
                 seen.add(snippets[i]["title"])
                 cited.append({"title": snippets[i]["title"], "uri": snippets[i]["uri"]})
+        self.card_list.append({"title": card.title, "steps": card.steps, "citations": cited})
         await self.emit({
             "type": "fixcard", "key": key, "title": card.title, "steps": card.steps,
             "reply": card.reply, "citations": cited, "fromInterim": not ev["isFinal"],

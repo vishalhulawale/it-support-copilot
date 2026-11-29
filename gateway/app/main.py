@@ -12,23 +12,34 @@ import json
 import logging
 import uuid
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from collections import OrderedDict
 
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+
+from .actions import TicketDraft, cited_sources, ticket_prompt
 from .brain import CallBrain
-from .llm import Gemini
+from .llm import Gemini, draft_ticket
 from .protocol import FrameError, Speaker, parse_audio_frame
 from .retrieval import KnowledgeSearch
 from .stt import SpeakerStream, make_client
+from .store import TicketStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("gateway")
 
 app = FastAPI(title="Support Voice Copilot gateway")
+# The side panel (origin chrome-extension://<id>) calls the HTTP endpoints below.
+app.add_middleware(CORSMiddleware, allow_origin_regex=r"chrome-extension://.*",
+                   allow_methods=["GET", "POST"], allow_headers=["content-type"])
 # Created lazily on the first call and shared by all calls (like singleton Spring beans);
 # the underlying gRPC/HTTP channels are reusable and expensive to open.
 _stt_client = None
 _gemini = None
 _search = None
+_store = None
+CALLS: "OrderedDict[str, CallBrain]" = OrderedDict()  # recent calls, kept in memory for post-call actions
+MAX_CALLS = 20
 
 
 @app.get("/healthz")
@@ -92,6 +103,9 @@ async def call_socket(ws: WebSocket):
                 data = json.loads(msg["text"])
                 if data.get("type") == "start":
                     call_id = data.get("callId") or uuid.uuid4().hex[:12]
+                    CALLS[call_id] = brain
+                    while len(CALLS) > MAX_CALLS:
+                        CALLS.popitem(last=False)
                     log.info("call %s started (replay=%s)", call_id, data.get("replay"))
                     await sink({"type": "ready", "callId": call_id})
                 elif data.get("type") == "stop":
@@ -116,3 +130,40 @@ async def call_socket(ws: WebSocket):
         for t in tasks:
             t.cancel()
         log.info("call %s ended", call_id)
+
+
+# ---------- post-call actions (HTTP, so they work after the WebSocket has closed) ----------
+
+def _brain(call_id: str) -> CallBrain:
+    brain = CALLS.get(call_id)
+    if brain is None:
+        raise HTTPException(404, f"unknown or expired call {call_id}")
+    return brain
+
+
+@app.post("/calls/{call_id}/ticket/draft")
+async def ticket_draft(call_id: str):
+    """Draft only. Nothing is stored here."""
+    brain = _brain(call_id)
+    if not brain.dialogue:
+        raise HTTPException(400, "nothing was said on this call yet")
+    draft, usage, ms = await draft_ticket(_gemini, ticket_prompt(brain.dialogue, brain.entities(), brain.card_list))
+    brain._count(usage)
+    # Runbooks come from the citations we actually showed, not from the model's memory.
+    draft.runbooks = cited_sources(brain.card_list) or draft.runbooks
+    return {"draft": draft.model_dump(), "llmMs": ms}
+
+
+@app.post("/calls/{call_id}/ticket/approve")
+async def ticket_approve(call_id: str, ticket: TicketDraft):
+    """The engineer approved (possibly edited) the draft: now, and only now, we save it.
+    FastAPI validates the JSON body into TicketDraft for us (like @RequestBody @Valid)."""
+    global _store
+    brain = _brain(call_id)
+    if _store is None:
+        _store = TicketStore()
+    record = {"callId": call_id, "startedAt": brain.started, "dialogue": brain.dialogue,
+              "entities": brain.entities(), "fixCards": brain.card_list, "metrics": brain.metrics}
+    saved = await _store.save_approved(call_id, ticket, record)
+    log.info("call %s: ticket %s approved and saved", call_id, saved["ticketId"])
+    return saved

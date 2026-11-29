@@ -120,6 +120,13 @@ class Gemini:
         return await self._call(settings.card_model, FIXCARD_SYSTEM, FixCard, prompt)
 
 
+# ---------- post-call -----------------------------------------------------------------
+
+async def draft_ticket(gemini: "Gemini", prompt: str):
+    from .actions import TICKET_SYSTEM, TicketDraft  # local import avoids a cycle
+    return await gemini._call(settings.ticket_model, TICKET_SYSTEM, TicketDraft, prompt)
+
+
 # ---------- helpers (pure, unit-tested) --------------------------------------------
 
 RETRIES = 3
