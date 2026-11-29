@@ -1,0 +1,140 @@
+import asyncio
+
+import pytest
+
+from app.brain import CallBrain, card_key, hedged
+from app.llm import Entities, FixCard, Understanding, parse_json
+
+
+# --- parse_json (Gemini output) ---------------------------------------------------
+
+def test_parse_plain_json():
+    u = parse_json('{"intent":"checkout_failure","entities":{"errorCodes":["ERR_PAY_502"]},'
+                   '"sentiment":-0.5,"normalizedText":"checkout fail ho raha hai"}', Understanding)
+    assert u.entities.errorCodes == ["ERR_PAY_502"]
+    assert u.entities.accountIds == []          # missing lists default to empty
+    assert u.searchQuery == ""
+
+
+def test_parse_fenced_json():
+    card = parse_json('```json\n{"title":"t","steps":["a","b"],"sourceIds":[0],"reply":"r"}\n```', FixCard)
+    assert card.steps == ["a", "b"]
+
+
+@pytest.mark.parametrize("bad", [None, "", "not json", '{"title": 1}'])
+def test_parse_rejects_garbage(bad):
+    with pytest.raises(ValueError):
+        parse_json(bad, FixCard)
+
+
+# --- card_key ----------------------------------------------------------------------
+
+def U(codes=(), intent="", q="q"):
+    return Understanding(intent=intent, entities=Entities(errorCodes=list(codes)), searchQuery=q)
+
+
+def test_card_key_rules():
+    assert card_key(U(["RATE_429", "ERR_PAY_502"]), False) == "codes:ERR_PAY_502,RATE_429"
+    assert card_key(U(intent="login_issue"), False) is None      # intent alone: wait for a final
+    assert card_key(U(intent="login_issue"), True) == "intent:login_issue"
+    assert card_key(U(["ERR_PAY_502"], q=""), True) is None       # nothing to search
+
+
+# --- hedged ------------------------------------------------------------------------
+
+async def test_hedged_fast_call_no_hedge():
+    hedges = []
+    async def fast():
+        return "ok"
+    assert await hedged(fast, 0.1, lambda: hedges.append(1)) == "ok"
+    assert hedges == []
+
+
+async def test_hedged_second_request_wins_when_first_is_slow():
+    calls = []
+    async def factory():
+        calls.append(1)
+        await asyncio.sleep(1.0 if len(calls) == 1 else 0.01)
+        return len(calls)
+    assert await hedged(factory, 0.05) == 2
+    assert len(calls) == 2
+
+
+# --- CallBrain with fakes ------------------------------------------------------------
+
+class FakeGemini:
+    def __init__(self):
+        self.understand_calls = []
+
+    async def understand(self, history, latest):
+        self.understand_calls.append(latest)
+        codes = ["ERR_PAY_502"] if "502" in latest else []
+        u = Understanding(intent="checkout_failure", entities=Entities(errorCodes=codes),
+                          normalizedText=latest, searchQuery="checkout ERR_PAY_502" if codes else "")
+        return u, {"in": 10, "out": 5, "thinking": 0}, 5
+
+    async def fix_card(self, u, transcript, snippets):
+        return FixCard(title="Fix", steps=["a", "b"], sourceIds=[0, 0, 9], reply="r"), \
+            {"in": 100, "out": 20, "thinking": 0}, 7
+
+
+class FakeSearch:
+    def __init__(self):
+        self.queries = []
+
+    async def search(self, q, k=5):
+        self.queries.append(q)
+        return [{"title": "RB-001", "uri": "gs://kb/RB-001.md", "text": "..."}], 3
+
+
+def ev(seq, text, final, speaker="customer"):
+    return {"type": "transcript", "speaker": speaker, "seq": seq, "text": text, "isFinal": final, "lagMs": 800}
+
+
+async def run_brain(events):
+    g, s, out = FakeGemini(), FakeSearch(), []
+
+    async def emit(e):
+        out.append(e)
+    brain = CallBrain(g, s, emit)
+    for e in events:
+        brain.on_transcript(e)
+        await asyncio.sleep(0)          # let tasks start, like real events arriving over time
+    while brain.tasks:
+        await asyncio.wait(list(brain.tasks))
+    return brain, g, s, out
+
+
+async def test_speculative_card_from_interim_only_once():
+    brain, g, s, out = await run_brain([
+        ev(1, "checkout fail ho raha hai, ERR pe 502", False),   # interim already has the code
+        ev(2, "checkout fail ho raha hai, ERR pe 502 aa raha", True),
+    ])
+    cards = [e for e in out if e["type"] == "fixcard"]
+    assert len(cards) == 1 and cards[0]["fromInterim"] is True
+    assert s.queries == ["checkout ERR_PAY_502"]                 # one search, not two
+    assert cards[0]["citations"] == [{"title": "RB-001", "uri": "gs://kb/RB-001.md"}]  # deduped, bad index dropped
+    assert brain.metrics["searches"] == 1 and brain.metrics["tokens_in"] == 10 + 10 + 100
+
+
+async def test_engineer_and_tiny_interims_are_ignored():
+    _, g, _, _ = await run_brain([
+        ev(1, "hello", False),                           # < 12 chars: debounced
+        ev(2, "main check karta hoon", True, "engineer"),
+    ])
+    assert g.understand_calls == []
+
+
+async def test_entities_are_merged_across_the_call():
+    brain, _, _, out = await run_brain([ev(1, "ERR pe 502", True), ev(2, "aur kuch nahi", True)])
+    last = [e for e in out if e["type"] == "insight"][-1]
+    assert last["entities"]["errorCodes"] == ["ERR_PAY_502"]
+
+
+# --- retry policy ----------------------------------------------------------------------
+
+def test_retry_policy():
+    from app.llm import backoff_s, is_retryable
+    assert is_retryable(429) and is_retryable(503)
+    assert not is_retryable(400) and not is_retryable(None)
+    assert 0.4 <= backoff_s(0) < 0.6 and 1.6 <= backoff_s(2) < 1.8

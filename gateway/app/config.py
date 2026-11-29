@@ -21,5 +21,13 @@ class Settings:
     stt_soft_restart_s: float = 240.0  # restart at the next final result after this age
     stt_hard_restart_s: float = 285.0  # restart no matter what after this age
 
+    # Gemini (Vertex AI). gemini-3.5-flash is only served on the "global" endpoint here.
+    vertex_location: str = os.environ.get("VERTEX_LOCATION", "global")
+    llm_model: str = os.environ.get("LLM_MODEL", "gemini-3.5-flash")
+
+    # Gemini Enterprise data store with the runbooks + past tickets
+    ge_location: str = os.environ.get("GE_LOCATION", "global")
+    data_store: str = os.environ.get("DATA_STORE_ID", "acme-kb")
+
 
 settings = Settings()

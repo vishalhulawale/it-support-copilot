@@ -14,14 +14,21 @@ import uuid
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
+from .brain import CallBrain
+from .llm import Gemini
 from .protocol import FrameError, Speaker, parse_audio_frame
+from .retrieval import KnowledgeSearch
 from .stt import SpeakerStream, make_client
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("gateway")
 
 app = FastAPI(title="Support Voice Copilot gateway")
-_stt_client = None  # created lazily, shared by all calls (gRPC channels are reusable)
+# Created lazily on the first call and shared by all calls (like singleton Spring beans);
+# the underlying gRPC/HTTP channels are reusable and expensive to open.
+_stt_client = None
+_gemini = None
+_search = None
 
 
 @app.get("/healthz")
@@ -31,17 +38,24 @@ async def healthz():
 
 @app.websocket("/ws/call")
 async def call_socket(ws: WebSocket):
-    global _stt_client
+    global _stt_client, _gemini, _search
     await ws.accept()
     if _stt_client is None:
-        _stt_client = make_client()
+        _stt_client, _gemini, _search = make_client(), Gemini(), KnowledgeSearch()
 
     # All outgoing messages go through one queue + one sender task, because several
     # tasks (one per speaker) produce events and a WebSocket must not be written concurrently.
     outbox: asyncio.Queue = asyncio.Queue()
 
-    async def sink(event: dict) -> None:
+    async def emit(event: dict) -> None:
         await outbox.put(event)
+
+    brain = CallBrain(_gemini, _search, emit)
+
+    async def sink(event: dict) -> None:  # STT events: to the panel, and customer text to the brain
+        await outbox.put(event)
+        if event.get("type") == "transcript":
+            brain.on_transcript(event)
 
     async def sender():
         while True:
@@ -89,6 +103,11 @@ async def call_socket(ws: WebSocket):
             s.close()
         # Let the STT sessions flush their last final results (bounded wait).
         await asyncio.wait([t for t in tasks[1:]], timeout=5) if len(tasks) > 1 else None
+        # ...and give in-flight insights / fix cards a moment to finish.
+        if brain.tasks:
+            await asyncio.wait(list(brain.tasks), timeout=6)
+        await brain.close()
+        log.info("call %s metrics: %s", call_id, brain.metrics)
         await outbox.put(None)
         try:
             await asyncio.wait_for(tasks[0], timeout=2)

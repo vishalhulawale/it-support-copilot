@@ -61,8 +61,20 @@ async def main(args):
                     tag = "FINAL  " if ev["isFinal"] else "interim"
                     print(f"[{int((time.perf_counter() - t0) * 1000):>6} ms] {ev['speaker']:8} {tag} "
                           f"{ev['lang'] or '-':6} lag={ev['lagMs']} ms | {ev['text']}")
+                elif ev.get("type") == "insight":
+                    e = ev["entities"]
+                    print(f"[{int((time.perf_counter() - t0) * 1000):>6} ms]   insight #{ev['sourceSeq']} "
+                          f"{'F' if ev['isFinal'] else 'i'} {ev['timing']} sent={ev['sentiment']} "
+                          f"codes={e['errorCodes']} acct={e['accountIds']} | {ev['normalizedText']}")
+                elif ev.get("type") == "fixcard":
+                    print(f"[{int((time.perf_counter() - t0) * 1000):>6} ms] ** FIX CARD {ev['timing']} "
+                          f"fromInterim={ev['fromInterim']}: {ev['title']}")
+                    for st in ev["steps"]:
+                        print("        -", st)
+                    print("        reply:", ev["reply"])
+                    print("        cites:", [c["title"] for c in ev["citations"]])
                 else:
-                    print("<-", ev)
+                    print(f"[{int((time.perf_counter() - t0) * 1000):>6} ms] <-", ev)
 
         rx = asyncio.create_task(receive())
         await asyncio.gather(*senders)

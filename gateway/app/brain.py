@@ -1,0 +1,190 @@
+"""Per-call "brain": turns customer transcripts into insights and fix cards.
+
+Flow for every customer transcript event (interim or final):
+  1. understand (Gemini Flash) -> normalized Hinglish text, entities, sentiment, search query
+     - finals: always
+     - interims: debounced (only when enough new text arrived, and one at a time)
+  2. SPECULATIVE RETRIEVAL: as soon as an understanding has a new error code (even from an
+     interim result, while the customer is still talking) -> search acme-kb -> Gemini writes
+     the fix card. One card per distinct set of error codes; intent-only cards on finals.
+
+Everything runs as background asyncio tasks so the audio path is never blocked.
+asyncio.create_task(...) ~ CompletableFuture.runAsync(...) on a single event-loop thread.
+"""
+
+import asyncio
+import logging
+import time
+from collections.abc import Awaitable, Callable
+
+from .llm import Understanding
+
+log = logging.getLogger(__name__)
+
+Emit = Callable[[dict], Awaitable[None]]
+
+INTERIM_MIN_NEW_CHARS = 12      # only re-understand an interim when it grew this much
+HEDGE_AFTER_S = 2.5             # Gemini p50 ~1.4 s but with 7-8 s outliers: fire a 2nd request
+MAX_CARDS_PER_CALL = 4
+
+
+async def hedged(factory: Callable[[], Awaitable], hedge_after_s: float, on_hedge=lambda: None):
+    """Run factory(); if it hasn't finished after `hedge_after_s`, start a second identical
+    call and return whichever finishes first successfully (cuts tail latency)."""
+    first = asyncio.create_task(factory())
+    done, _ = await asyncio.wait({first}, timeout=hedge_after_s)
+    if done:
+        return first.result()
+    on_hedge()
+    second = asyncio.create_task(factory())
+    pending = {first, second}
+    error = None
+    while pending:
+        done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+        for t in done:
+            if t.exception() is None:
+                for p in pending:
+                    p.cancel()
+                return t.result()
+            error = t.exception()
+    raise error
+
+
+def card_key(u: Understanding, is_final: bool) -> str | None:
+    """Which 'problem' this understanding points to, or None if not worth a fix card yet."""
+    if not u.searchQuery:
+        return None
+    if u.entities.errorCodes:
+        return "codes:" + ",".join(sorted(set(u.entities.errorCodes)))
+    if is_final and u.intent:
+        return "intent:" + u.intent
+    return None
+
+
+class CallBrain:
+    def __init__(self, gemini, search, emit: Emit, now=time.monotonic):
+        self.gemini = gemini
+        self.search = search
+        self.emit = emit
+        self.now = now
+        self.history: list[str] = []          # raw customer finals
+        self.tasks: set[asyncio.Task] = set()
+        self.cards: set[str] = set()          # card keys already started
+        self.error_codes: list[str] = []      # merged over the call
+        self.account_ids: list[str] = []
+        self.products: list[str] = []
+        self._interim_busy = False
+        self._pending_interim: dict | None = None
+        self._last_interim_len = 0
+        self.metrics = {"gemini_calls": 0, "gemini_hedges": 0, "searches": 0,
+                        "tokens_in": 0, "tokens_out": 0, "tokens_thinking": 0}
+
+    # ---- entry point (called for every transcript event, never blocks) ----
+
+    def on_transcript(self, ev: dict) -> None:
+        if ev.get("speaker") != "customer" or not ev.get("text"):
+            return
+        ev = {**ev, "receivedAt": self.now()}
+        if ev["isFinal"]:
+            self._last_interim_len = 0
+            self._spawn(self._understand(ev, list(self.history)))
+            self.history.append(ev["text"])
+        elif len(ev["text"]) - self._last_interim_len >= INTERIM_MIN_NEW_CHARS:
+            if self._interim_busy:
+                self._pending_interim = ev    # only the newest waiting interim matters
+            else:
+                self._start_interim(ev)
+
+    def _start_interim(self, ev: dict) -> None:
+        self._interim_busy = True
+        self._last_interim_len = len(ev["text"])
+        self._spawn(self._understand(ev, list(self.history)))
+
+    def _spawn(self, coro) -> None:
+        t = asyncio.create_task(coro)
+        self.tasks.add(t)
+        t.add_done_callback(self.tasks.discard)
+
+    async def close(self) -> None:
+        for t in list(self.tasks):
+            t.cancel()
+
+    # ---- steps ----
+
+    def _ms_since_audio(self, ev: dict) -> int:
+        """Latency from the moment the gateway received the audio to now."""
+        return int((ev.get("lagMs") or 0) + (self.now() - ev["receivedAt"]) * 1000)
+
+    def _count(self, usage: dict) -> None:
+        self.metrics["gemini_calls"] += 1
+        self.metrics["tokens_in"] += usage["in"]
+        self.metrics["tokens_out"] += usage["out"]
+        self.metrics["tokens_thinking"] += usage["thinking"]
+
+    def _on_hedge(self) -> None:
+        self.metrics["gemini_hedges"] += 1
+
+    @staticmethod
+    def _merge(into: list[str], new: list[str]) -> None:
+        for x in new:
+            if x and x not in into:
+                into.append(x)
+
+    async def _understand(self, ev: dict, history: list[str]) -> None:
+        try:
+            u, usage, ms = await hedged(lambda: self.gemini.understand(history, ev["text"]),
+                                        HEDGE_AFTER_S, self._on_hedge)
+            self._count(usage)
+        except Exception as e:
+            log.warning("understand failed: %s", e)
+            return
+        finally:
+            if not ev["isFinal"]:
+                self._interim_busy = False
+                nxt, self._pending_interim = self._pending_interim, None
+                if nxt:
+                    self._start_interim(nxt)
+
+        self._merge(self.error_codes, u.entities.errorCodes)
+        self._merge(self.account_ids, u.entities.accountIds)
+        self._merge(self.products, u.entities.products)
+        await self.emit({
+            "type": "insight", "sourceSeq": ev["seq"], "isFinal": ev["isFinal"],
+            "normalizedText": u.normalizedText, "intent": u.intent, "sentiment": u.sentiment,
+            "hinglish": u.hinglish,
+            "entities": {"errorCodes": self.error_codes, "accountIds": self.account_ids,
+                         "products": self.products},
+            "timing": {"llmMs": ms, "sinceAudioMs": self._ms_since_audio(ev)},
+        })
+
+        key = card_key(u, ev["isFinal"])
+        if key and key not in self.cards and len(self.cards) < MAX_CARDS_PER_CALL:
+            self.cards.add(key)
+            self._spawn(self._fix_card(key, u, ev))
+
+    async def _fix_card(self, key: str, u: Understanding, ev: dict) -> None:
+        await self.emit({"type": "fixcard_pending", "key": key, "query": u.searchQuery,
+                         "fromInterim": not ev["isFinal"]})
+        try:
+            snippets, search_ms = await self.search.search(u.searchQuery)
+            self.metrics["searches"] += 1
+            card, usage, card_ms = await hedged(
+                lambda: self.gemini.fix_card(u, self.history + [ev["text"]], snippets),
+                HEDGE_AFTER_S + 1.0, self._on_hedge)
+            self._count(usage)
+        except Exception as e:
+            log.warning("fix card failed: %s", e)
+            await self.emit({"type": "fixcard_error", "key": key, "message": str(e)[:200]})
+            return
+
+        cited, seen = [], set()
+        for i in card.sourceIds:
+            if 0 <= i < len(snippets) and snippets[i]["title"] not in seen:
+                seen.add(snippets[i]["title"])
+                cited.append({"title": snippets[i]["title"], "uri": snippets[i]["uri"]})
+        await self.emit({
+            "type": "fixcard", "key": key, "title": card.title, "steps": card.steps,
+            "reply": card.reply, "citations": cited, "fromInterim": not ev["isFinal"],
+            "timing": {"searchMs": search_ms, "cardMs": card_ms,
+                       "sinceAudioMs": self._ms_since_audio(ev)},
+        })
