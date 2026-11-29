@@ -1,6 +1,6 @@
 # RB-010 – Webhook delivery failures (WH_DELIVERY_FAILED)
 
-Product: Webhooks · Error codes: WH_DELIVERY_FAILED · Last reviewed: 2026-10-09 · Owner: Developer Support
+Product: Webhooks · Error codes: WH_DELIVERY_FAILED · Last reviewed: 2026-10-21 · Owner: Developer Support
 
 ## Symptoms
 - The merchant's ERP or OMS stops receiving new orders; the merchant says "orders aa hi nahi rahe system mein".

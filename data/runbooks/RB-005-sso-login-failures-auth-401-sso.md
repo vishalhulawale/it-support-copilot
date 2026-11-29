@@ -1,6 +1,6 @@
 # RB-005 – SSO login failures (AUTH_401_SSO)
 
-Product: Identity · Error codes: AUTH_401_SSO · Last reviewed: 2026-10-21 · Owner: Identity Support
+Product: Identity · Error codes: AUTH_401_SSO · Last reviewed: 2026-11-21 · Owner: Identity Support
 Severity guide: Sev 1 if no admin can sign in at all; Sev 2 if password login still works for at least one admin.
 
 ## Symptoms

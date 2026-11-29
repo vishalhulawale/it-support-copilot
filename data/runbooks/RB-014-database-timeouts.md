@@ -1,6 +1,6 @@
 # RB-014 – Database timeouts (DB_TIMEOUT_5003, DB_POOL_EXHAUSTED)
 
-Products: Storefront, Public API · Error codes: DB_TIMEOUT_5003, DB_POOL_EXHAUSTED · Last reviewed: 2026-11-06 · Owner: Platform Support
+Products: Storefront, Public API · Error codes: DB_TIMEOUT_5003, DB_POOL_EXHAUSTED · Last reviewed: 2026-11-17 · Owner: Platform Support
 
 ## Symptoms
 - Storefront pages or the admin dashboard load slowly, then show "Something went wrong (503)".

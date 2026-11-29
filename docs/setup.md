@@ -248,7 +248,7 @@ Pricing reference (check the current numbers): https://cloud.google.com/gemini-e
 4. Select **Folder** → `<your-project-id>-copilot-kb/kb`.
 5. Location: **global**. Name: `acme-kb`.
 6. Parsing: default (digital parser) is fine for text files. If asked about **chunking**, enable it with the defaults. Chunking improves citations.
-7. **Create.** Indexing takes ~5–20 min. Open the data store → **Data** / **Activity** tabs to watch progress. You should end up with **34 documents** (15 runbooks, 18 tickets, 1 error-code catalogue).
+7. **Create.** Indexing takes ~5–20 min. Open the data store → **Data** / **Activity** tabs to watch progress. You should end up with **36 documents** (15 runbooks, 1 policy, 19 tickets, 1 error-code catalogue).
 
 ### 7.3 Re-import after changing seed data
 Data store → **Data** → **Import data** → same Cloud Storage folder → **Import**.

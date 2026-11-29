@@ -1,6 +1,6 @@
 # RB-001 – Checkout failing with ERR_PAY_502
 
-Product: Payments Hub · Error codes: ERR_PAY_502 · Last reviewed: 2026-10-14 · Owner: Payments Support
+Product: Payments Hub · Error codes: ERR_PAY_502 · Last reviewed: 2026-11-12 · Owner: Payments Support
 Severity guide: Sev 1 if more than 20 % of checkouts fail, otherwise Sev 2 (see POL-001).
 
 ## Symptoms

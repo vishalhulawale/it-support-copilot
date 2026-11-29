@@ -1,6 +1,6 @@
 # RB-011 – Certificate rotation checklist (processor mTLS, SSO, custom domains)
 
-Products: Payments Hub, Identity, Storefront · Error codes: ERR_PAY_502, CERT_CHAIN_INCOMPLETE, AUTH_401_SSO, CERT_EXPIRED_495 · Last reviewed: 2026-11-04 · Owner: Support Engineering
+Products: Payments Hub, Identity, Storefront · Error codes: ERR_PAY_502, CERT_CHAIN_INCOMPLETE, AUTH_401_SSO, CERT_EXPIRED_495 · Last reviewed: 2026-11-21 · Owner: Support Engineering
 
 Certificate changes cause about **one third of all Sev 1 incidents** at Acme Retail Cloud. Use this checklist whenever a merchant says "we renewed / rotated a certificate" or the trouble began right after a security change.
 

@@ -1,6 +1,6 @@
 # RB-004 – UPI collect request expired (ERR_PAY_UPI_408)
 
-Product: Payments Hub (SwiftUPI) · Error codes: ERR_PAY_UPI_408 · Last reviewed: 2026-10-03 · Owner: Payments Support
+Product: Payments Hub (SwiftUPI) · Error codes: ERR_PAY_UPI_408 · Last reviewed: 2026-10-28 · Owner: Payments Support
 
 ## Symptoms
 Shoppers choose UPI, enter their VPA, and the order fails after 5 minutes with `ERR_PAY_UPI_408`.

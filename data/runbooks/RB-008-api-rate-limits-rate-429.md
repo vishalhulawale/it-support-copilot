@@ -1,6 +1,6 @@
 # RB-008 – API rate limits (RATE_429)
 
-Product: Public API · Error codes: RATE_429 · Last reviewed: 2026-11-01 · Owner: Developer Support
+Product: Public API · Error codes: RATE_429 · Last reviewed: 2026-11-05 · Owner: Developer Support
 
 ## Symptoms
 API returns `429 Too Many Requests` with body `{"error":"RATE_429"}` and headers `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`.

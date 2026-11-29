@@ -1,6 +1,6 @@
 # RB-003 – Duplicate charges and ERR_PAY_409
 
-Product: Payments Hub · Error codes: ERR_PAY_409 · Last reviewed: 2026-08-22 · Owner: Payments Support
+Product: Payments Hub · Error codes: ERR_PAY_409 · Last reviewed: 2026-09-17 · Owner: Payments Support
 
 ## Symptoms
 - A shopper says they were charged twice for one order, or

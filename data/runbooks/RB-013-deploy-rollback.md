@@ -1,6 +1,6 @@
 # RB-013 – Storefront release failed / rollback (DEPLOY_ERR_HEALTHCHECK)
 
-Product: Deploy Console · Error codes: DEPLOY_ERR_HEALTHCHECK · Last reviewed: 2026-10-27 · Owner: Platform Support
+Product: Deploy Console · Error codes: DEPLOY_ERR_HEALTHCHECK · Last reviewed: 2026-11-26 · Owner: Platform Support
 
 ## Background
 Merchants on Growth and Enterprise publish storefront theme and code changes through **Deploy Console**. Every release goes to **10 % of traffic (canary) for 10 minutes**. If error rate rises above 2 % or the health check (`/healthz`) fails 3 times, Deploy Console stops the release and **rolls back automatically**, marking it `DEPLOY_ERR_HEALTHCHECK`.

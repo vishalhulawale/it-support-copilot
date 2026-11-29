@@ -1,6 +1,6 @@
 # RB-006 – MFA failures and account lockout (AUTH_403_MFA, AUTH_423_LOCKED)
 
-Product: Identity · Error codes: AUTH_403_MFA, AUTH_423_LOCKED · Last reviewed: 2026-08-30 · Owner: Identity Support
+Product: Identity · Error codes: AUTH_403_MFA, AUTH_423_LOCKED · Last reviewed: 2026-09-27 · Owner: Identity Support
 
 ## Symptoms
 - `AUTH_403_MFA`: the user enters a 6-digit code and sees "Verification failed".

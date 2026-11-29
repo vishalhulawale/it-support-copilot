@@ -1,6 +1,6 @@
 # RB-007 – API key errors (AUTH_401_APIKEY)
 
-Product: Public API · Error codes: AUTH_401_APIKEY · Last reviewed: 2026-09-05 · Owner: Developer Support
+Product: Public API · Error codes: AUTH_401_APIKEY · Last reviewed: 2026-10-07 · Owner: Developer Support
 
 ## Symptoms
 API calls return `401 {"error":"AUTH_401_APIKEY","detail":"..."}`.
