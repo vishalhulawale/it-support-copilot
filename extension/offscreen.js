@@ -101,7 +101,7 @@ async function start({ gatewayUrl, replay, key }) {
   } else if (tabStream) {
     await pipeToGateway(c.createMediaStreamSource(tabStream), "customer");
   } else {
-    throw new Error("Meet tab not armed. Click the toolbar icon while on the Meet tab, or tick Replay mode.");
+    throw new Error("The Meet tab isn't captured yet. Click the toolbar icon while on the Meet tab, or turn on Replay recording.");
   }
 
   // Engineer: the microphone. Echo cancellation keeps the Meet audio out of the mic stream.

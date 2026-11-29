@@ -50,7 +50,7 @@ fix card time to appear on camera.
 | 1:50–2:00 | Metrics slide (screenshot of `docs/metrics.md` tables): latency p50/p95, WER 2.2 %, codes 13/13, cost per call | "Measured, not claimed: sub-second transcripts, Hinglish handled, cost per call known." |
 
 ## Plan B (no second person / bad network)
-Tick **Replay mode** in the pop-out and press Start: the bundled clip (lines 2–5, synthetic Hinglish voice)
+Turn on **Replay recording** in the pop-out and press Start: the bundled clip (lines 2–5, synthetic Hinglish voice)
 plays as the customer while you speak lines 1 and 6 live into the mic. Say on screen "customer audio
 replayed from a recording". Everything downstream (transcript, fix card, cost) is still live.
 

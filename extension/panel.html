@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,45 +7,59 @@
     <link rel="stylesheet" href="panel.css">
   </head>
   <body>
-    <header>
-      <h1>Support Voice Copilot</h1>
-      <span id="live" class="pill" hidden>● LIVE</span>
-      <span id="latencyTop" class="latency top"></span>
-      <button id="theme" class="small icon" title="Switch to dark mode" aria-label="Switch to dark mode">☾</button>
-      <button id="popout" class="small" title="Open the three-column view in its own window">Pop out ⧉</button>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="2" y="8" width="2.4" height="4" rx="1"/><rect x="6.2" y="5" width="2.4" height="10" rx="1"/>
+          <rect x="10.4" y="2" width="2.4" height="16" rx="1"/><rect x="14.6" y="6" width="2.4" height="8" rx="1"/>
+        </svg>
+        <h1>Support Voice Copilot</h1>
+      </div>
+      <span id="live" class="live" hidden><i aria-hidden="true"></i>Live <span id="liveTime">00:00</span></span>
+      <div id="latencyTop" class="stats top" aria-label="Response times"></div>
+      <div class="tools">
+        <button id="theme" class="icon-btn" title="Switch to dark mode" aria-label="Switch to dark mode">☾</button>
+        <button id="popout" class="icon-btn" title="Open the three-column view in its own window" aria-label="Pop out">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2h5v5M14 2 8 8M12 9v4.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5H7"/></svg>
+        </button>
+      </div>
     </header>
 
     <section class="controls">
       <div class="row">
-        <button id="start" class="primary">Start</button>
-        <button id="stop" disabled>Stop</button>
-        <label class="check"><input type="checkbox" id="replay"> Replay mode</label>
+        <button id="start" class="btn primary">Start</button>
+        <button id="stop" class="btn" disabled>Stop</button>
+        <label class="switch" title="Play the bundled customer recording instead of the Meet tab">
+          <input type="checkbox" id="replay" role="switch"><span class="track" aria-hidden="true"></span>Replay recording
+        </label>
       </div>
-      <p id="status" class="status">Open your Meet tab and click the toolbar icon to capture it, or tick Replay mode.</p>
-      <details>
+      <p id="status" class="status">Click the toolbar icon on your Meet tab to capture the call, or turn on Replay recording.</p>
+      <details class="settings">
         <summary>Settings</summary>
-        <label>Gateway URL <input id="gateway" value="ws://localhost:8080/ws/call"></label>
-        <label>Access key <small>(Cloud Run only; leave empty for localhost)</small>
-          <input id="accessKey" type="password" autocomplete="off"></label>
-        <label class="check-inline"><input type="checkbox" id="showOriginal"> Show original script under transcript</label>
-        <button id="grantMic" class="link">Grant microphone access</button>
+        <div class="settings-body">
+          <label>Gateway URL <input id="gateway" value="ws://localhost:8080/ws/call" spellcheck="false"></label>
+          <label>Access key <small>Cloud Run only. Leave empty for localhost.</small>
+            <input id="accessKey" type="password" autocomplete="off"></label>
+          <label class="inline"><input type="checkbox" id="showOriginal"> Show the original script under each line</label>
+          <button id="grantMic" class="link">Grant microphone access</button>
+        </div>
       </details>
     </section>
 
     <section class="context" id="context" hidden>
       <h3 class="colhead">Customer</h3>
-      <div class="sentiment">
-        <span class="label">Customer mood</span>
+      <div class="mood-block">
+        <div class="mood-row"><span class="label">Mood</span><span id="moodText" class="mood">Neutral</span></div>
         <div class="meter"><div class="needle" id="needle"></div></div>
-        <span id="moodText" class="mood">Neutral</span>
       </div>
       <div class="chips" id="chips"></div>
-      <div class="latency" id="latency"></div>
+      <div class="stats" id="latency" aria-label="Response times"></div>
       <div id="costSlot"></div>
     </section>
 
     <section class="fixcol" id="fixcol">
       <h3 class="colhead">Suggested fix</h3>
+      <p class="empty">Fixes from the knowledge base appear here as soon as the customer names a problem or an error code.</p>
       <div class="cards" id="cards"></div>
       <div class="similar" id="similar" hidden>
         <h4>Similar past tickets</h4>
@@ -60,7 +74,7 @@
 
     <footer class="actions">
       <span id="actionStatus" class="status"></span>
-      <button id="createTicket" class="primary" disabled>Create ticket</button>
+      <button id="createTicket" class="btn primary" disabled>Create ticket</button>
     </footer>
 
     <!-- Ticket draft editor. Nothing is saved until "Approve & save". -->
@@ -84,18 +98,18 @@
           <label>Error codes <input name="errorCodes" data-list></label>
         </div>
         <label>Summary <textarea name="summary" rows="3"></textarea></label>
-        <label>Steps tried <small>(one per line)</small> <textarea name="stepsTried" rows="2" data-lines></textarea></label>
-        <label>Resolution <input name="resolution" placeholder="Empty = still open"></label>
-        <label>Commitments made <small>(one per line; never refunds/credits)</small>
+        <label>Steps tried <small>One per line</small> <textarea name="stepsTried" rows="2" data-lines></textarea></label>
+        <label>Resolution <input name="resolution" placeholder="Leave empty while the issue is open"></label>
+        <label>Commitments made <small>One per line. Never refunds or credits.</small>
           <textarea name="commitments" rows="2" data-lines></textarea></label>
-        <label>Next actions <small>(one per line)</small> <textarea name="nextActions" rows="3" data-lines></textarea></label>
+        <label>Next actions <small>One per line</small> <textarea name="nextActions" rows="3" data-lines></textarea></label>
         <label>Runbooks used <input name="runbooks" data-list></label>
         <label>Message to customer <textarea name="customerSummary" rows="4"></textarea></label>
       </form>
       <div class="sheet-actions">
-        <button id="discardTicket">Discard</button>
-        <button id="copySummary">Copy message</button>
-        <button id="approveTicket" class="primary">Approve &amp; save</button>
+        <button id="discardTicket" class="btn ghost">Discard</button>
+        <button id="copySummary" class="btn">Copy message</button>
+        <button id="approveTicket" class="btn primary">Approve &amp; save</button>
       </div>
     </section>
 

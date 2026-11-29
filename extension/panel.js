@@ -77,10 +77,20 @@ function setStatus(text, level = "info") {
   els.status.textContent = text;
   els.status.className = `status ${level}`;
 }
+let liveTimer = null;
 function setLive(on) {
   els.start.disabled = on;
   els.stop.disabled = !on;
   els.live.hidden = !on;
+  clearInterval(liveTimer);
+  if (on) {   // call timer in the top bar (mm:ss)
+    const t0 = Date.now(), out = $("liveTime");
+    const tick = () => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      out.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+    tick(); liveTimer = setInterval(tick, 1000);
+  }
 }
 const secs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
@@ -165,13 +175,19 @@ function setMood(s) {
   els.moodText.style.color = mood <= -0.2 ? "var(--error)" : mood >= 0.3 ? "var(--good)" : "";
 }
 
+// Targets: transcript under 1 s, fix card under 3 s from the words that triggered it (green dot), else amber.
+const TARGET_MS = { Transcript: 1000, Fix: 3000 };
 function renderLatency() {
   const parts = [];
-  if (lat.transcript.length) parts.push(["transcript", secs(median(lat.transcript))]);
-  if (lat.fix != null) parts.push(["fix", secs(lat.fix)]);
-  // Built twice because a DOM node can only live in one place (context column + header badge).
-  const build = () => parts.flatMap(([k, v], i) =>
-    [i ? document.createTextNode(" · ") : "", document.createTextNode(`${k} `), el("b", null, v)]);
+  if (lat.transcript.length) parts.push(["Transcript", median(lat.transcript)]);
+  if (lat.fix != null) parts.push(["Fix", lat.fix]);
+  // Built twice because a DOM node can only live in one place (top bar + customer column).
+  const build = () => parts.map(([k, ms]) => {
+    const pill = el("span", ms <= TARGET_MS[k] ? "stat" : "stat slow");
+    pill.title = `${k} target: under ${secs(TARGET_MS[k])}`;
+    pill.append(el("i"), document.createTextNode(k), el("b", null, secs(ms)));
+    return pill;
+  });
   els.latency.replaceChildren(...build());
   els.latencyTop.replaceChildren(...build());
 }
@@ -214,7 +230,7 @@ function renderPending(ev) {
     return;
   }
   card.className = "card pending";
-  card.replaceChildren(document.createTextNode(`Searching knowledge base: “${ev.query}”`));
+  card.replaceChildren(el("div", "progress"), document.createTextNode(`Searching the knowledge base for “${ev.query}”`));
 }
 
 // An intent-only card is replaced by an error-code card: reuse the same element so it doesn't flicker.
@@ -227,8 +243,8 @@ function supersede(ev) {
 
 function renderCardError(ev) {
   const card = cardFor(ev.key);
-  card.className = "card pending";
-  card.replaceChildren(document.createTextNode(`Couldn't build a fix card (${ev.message}).`));
+  card.className = "card failed";
+  card.replaceChildren(document.createTextNode(`No fix card for this one: ${ev.message}. Keep talking; the next sentence retries.`));
 }
 
 function renderCard(ev) {
@@ -239,7 +255,7 @@ function renderCard(ev) {
 
   const reply = el("div", "reply");
   const head = el("div", "head");
-  const copy = el("button", "small", "Copy");
+  const copy = el("button", "btn sm", "Copy");
   copy.addEventListener("click", async () => {
     await navigator.clipboard.writeText(ev.reply);
     copy.textContent = "Copied";
@@ -257,9 +273,10 @@ function renderCard(ev) {
     cites.append(a);
   }
   const t = ev.timing;
-  const meta = el("div", "cardmeta",
-    `${secs(t.sinceAudioMs)} after it was said · search ${secs(t.searchMs)} · write ${secs(t.cardMs)}` +
-    (ev.fromInterim ? " · started before the sentence ended" : ""));
+  const meta = el("div", "cardmeta");
+  meta.append(el("span", t.sinceAudioMs <= TARGET_MS.Fix ? "fast" : null, `Ready ${secs(t.sinceAudioMs)} after it was said`),
+              el("span", null, `Search ${secs(t.searchMs)}`), el("span", null, `Written in ${secs(t.cardMs)}`));
+  if (ev.fromInterim) meta.append(el("span", null, "Started before the sentence ended"));
 
   card.replaceChildren(el("h2", null, ev.title), steps, reply, cites, meta);
   // newest card's similar tickets go first
@@ -276,24 +293,26 @@ function money(usd, inr) {
 }
 
 function renderCost(ev) {
-  const card = el("article", "card cost");
-  const total = ev.complete ? money(ev.totalUsd, ev.totalInr) : `${money(ev.totalUsd, ev.totalInr)} + unpriced items`;
-  card.append(el("h2", null, `This call cost ${total}`));
+  const card = el("article", "costcard");
+  const total = el("div", "total");
+  total.append(el("strong", null, ev.totalInr != null ? `₹${ev.totalInr.toFixed(2)}` : money(ev.totalUsd)),
+               el("span", null, ev.totalInr != null ? money(ev.totalUsd) : ""));
+  card.append(el("div", "label", ev.complete ? "This call cost" : "This call cost at least"), total);
   const list = el("ul", "costlist");
   const rate = ev.totalInr != null && ev.totalUsd ? ev.totalInr / ev.totalUsd : null;
   for (const i of ev.items) {
     const qty = i.unit === "tokens" ? `${Math.round(i.qty).toLocaleString()} tokens`
       : i.unit === "min" ? `${i.qty.toFixed(2)} min` : `${i.qty} ${i.unit}`;
     const li = el("li");
-    li.append(el("span", null, `${i.name} · ${qty}`),
+    li.append(el("span", null, `${i.name}, ${qty}`),
               el("span", "amt", i.usd == null ? "price missing" : money(i.usd, rate != null ? i.usd * rate : null)));
     list.append(li);
   }
   card.append(list);
   if (ev.missingPrices.length) {
-    card.append(el("div", "cardmeta", "Fill in gateway/pricing.yaml to price every item."));
+    card.append(el("div", "note", "Some items have no price yet. Add them to gateway/pricing.yaml."));
   } else if (ev.pricesCheckedOn) {
-    card.append(el("div", "cardmeta", `Unit prices checked ${ev.pricesCheckedOn}.`));
+    card.append(el("div", "note", `Unit prices checked ${ev.pricesCheckedOn}.`));
   }
   els.costSlot.replaceChildren(card);
 }

@@ -72,8 +72,8 @@ Prerequisites: Python 3.12, Chrome, `gcloud` logged in with Application Default 
    ```
 3. **Extension:** `chrome://extensions` → Developer mode → **Load unpacked** → `extension/`.
    Click the toolbar icon on your Meet tab to open the panel, then **Grant microphone access** once
-   (Settings). Press **Start** (or tick **Replay mode** to play the bundled customer recording).
-   **Pop out ⧉** opens the three-column view.
+   (Settings). Press **Start** (or turn on **Replay recording** to play the bundled customer recording).
+   The **pop-out** button (top right) opens the three-column view.
 4. **Tests:** `cd extension && node --test test/` · `cd gateway && .venv\Scripts\python -m pytest -q` ·
    `gateway\.venv\Scripts\python -m pytest -q eval/tests`
 
