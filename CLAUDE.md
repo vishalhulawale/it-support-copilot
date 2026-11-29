@@ -39,7 +39,8 @@ Cloud Run gateway (Python 3.12, FastAPI + uvicorn, asyncio)
   ├─ Speech-to-Text v2, Chirp 3 streaming  (one stream per speaker)
   ├─ Gemini Flash: intent, entities (error codes, account IDs), sentiment, reply draft,
   │                Hinglish normalisation (Devanagari → Latin script)
-  ├─ Gemini Enterprise streamAssist: grounded fix with citations  (read-only)
+  ├─ Gemini Enterprise data store search (acme-kb) → Gemini Flash writes the fix card with citations
+  ├─ Gemini Enterprise streamAssist: optional "Deep answer" button (read-only, ~20 s)
   ├─ Firestore: call sessions, approved tickets, per-call metrics
   └─ Latency + cost metering for every call
         │
@@ -49,7 +50,7 @@ ADK agent (Python) on Vertex AI Agent Engine, registered in the Gemini Enterpris
      "what did we promise customer X?" inside the Gemini Enterprise app.
 ```
 
-**Important design rule for latency:** the live in-call path goes **directly** from the gateway to Chirp 3, Gemini Flash and streamAssist. Do NOT route every utterance through the ADK agent on Agent Engine (extra network hop). The agent is for post-call actions and the Gemini Enterprise app.
+**Important design rule for latency:** the live in-call path goes **directly** from the gateway to Chirp 3, Gemini Flash and the Gemini Enterprise data store Search API. (Decided 29 Nov 2026 after Spike B: streamAssist takes ~19 s to first text; data-store search takes ~1.4 s. streamAssist stays for the Gemini Enterprise app, the "Deep answer" button and post-call work.) Do NOT route every utterance through the ADK agent on Agent Engine (extra network hop). The agent is for post-call actions and the Gemini Enterprise app.
 
 ### Known facts and constraints (verify each against current Google docs before coding)
 - streamAssist is for **read-only conversational retrieval** over Gemini Enterprise data stores. It does **not** run mutative actions, and it does **not** route to ADK/A2A agents registered in Gemini Enterprise. Write actions (tickets etc.) are our own code.
@@ -92,7 +93,7 @@ echoops/
 
 ### M2 – Understanding and grounded fix (Day 3)
 - On each interim/final customer segment, call Gemini Flash with a strict JSON output schema: `{intent, entities:{errorCodes[], accountIds[], products[]}, sentiment:-1..1, normalizedText}`.
-- **Speculative retrieval:** as soon as an error code or clear intent appears in an interim result, start the streamAssist query. Don't wait for the sentence to finish. Debounce so we don't spam queries.
+- **Speculative retrieval:** as soon as an error code or clear intent appears in an interim result, start the data-store search (then Gemini Flash for the fix card). Don't wait for the sentence to finish. Debounce so we don't spam queries.
 - Fix card: title, 2–4 steps, citations (source title + link), and a short ready-to-say reply in the customer's language style (Hinglish if they spoke Hinglish).
 - Sentiment meter in the panel.
 - Exit: on the `ERR_PAY_502` scenario, the fix card with citations appears while the customer is still talking or within ~2 s of them finishing.
@@ -105,7 +106,7 @@ echoops/
 ### M4 – Prove the three reviewer asks (Day 5)
 - **Latency:** stamp every stage per utterance: audio chunk received, first interim transcript, final transcript, entities ready, retrieval started, first retrieval result, fix card rendered in the panel. Show a small latency badge in the panel (e.g. "transcript 420 ms · fix 1.6 s"). Write `eval/latency_report` that runs the replay WAVs N times with both streams active and outputs p50/p95 per stage as a markdown table.
 - **Code-switching:** `eval/codeswitch/` with 15 short Hinglish support utterances (I'll record them, give me the script to read), expected transcripts, and expected entities. Script computes word error rate (after Latin-script normalisation) and exact-match rate for error codes / account IDs. Output a markdown table.
-- **Cost per call:** count per call: STT minutes for each stream, Gemini input/output tokens per model, streamAssist queries, Agent Engine calls. Multiply by unit prices from `gateway/pricing.yaml` (I'll fill in from the official pricing pages; you put clearly marked placeholders and the URLs). Show a "This call cost ₹X / $Y" card at the end of each call and store it in Firestore.
+- **Cost per call:** count per call: STT minutes for each stream, Gemini input/output tokens per model, data-store search queries, streamAssist queries, Agent Engine calls. Multiply by unit prices from `gateway/pricing.yaml` (I'll fill in from the official pricing pages; you put clearly marked placeholders and the URLs). Show a "This call cost ₹X / $Y" card at the end of each call and store it in Firestore.
 - Exit: `docs/metrics.md` has real latency, accuracy and cost tables I can screenshot for the video.
 
 ### M5 – Deploy, polish, demo (Day 6)
