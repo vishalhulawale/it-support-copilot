@@ -8,17 +8,19 @@ connection runs as an asyncio task (a lightweight coroutine, not a thread).
 """
 
 import asyncio
+import secrets
 import json
 import logging
 import uuid
 
 from collections import OrderedDict
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from .actions import TicketDraft, cited_sources, ticket_prompt
 from .brain import CallBrain
+from .config import settings
 from .llm import Gemini, draft_ticket
 from .pricing import compute_cost, load_prices
 from .protocol import FrameError, Speaker, parse_audio_frame
@@ -32,7 +34,7 @@ log = logging.getLogger("gateway")
 app = FastAPI(title="Support Voice Copilot gateway")
 # The side panel (origin chrome-extension://<id>) calls the HTTP endpoints below.
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"chrome-extension://.*",
-                   allow_methods=["GET", "POST"], allow_headers=["content-type"])
+                   allow_methods=["GET", "POST"], allow_headers=["content-type", "x-copilot-key"])
 # Created lazily on the first call and shared by all calls (like singleton Spring beans);
 # the underlying gRPC/HTTP channels are reusable and expensive to open.
 _stt_client = None
@@ -41,6 +43,17 @@ _search = None
 _store = None
 CALLS: "OrderedDict[str, CallBrain]" = OrderedDict()  # recent calls, kept in memory for post-call actions
 MAX_CALLS = 20
+
+
+def key_ok(given: str | None) -> bool:
+    """True when no key is configured (local dev) or the given key matches (constant-time compare)."""
+    return not settings.client_key or secrets.compare_digest(given or "", settings.client_key)
+
+
+async def require_key(x_copilot_key: str | None = Header(default=None)):
+    # FastAPI dependency (~ a Spring HandlerInterceptor) for the HTTP endpoints.
+    if not key_ok(x_copilot_key):
+        raise HTTPException(401, "access key missing or wrong")
 
 
 @app.get("/healthz")
@@ -79,6 +92,7 @@ async def call_socket(ws: WebSocket):
     streams: dict[Speaker, SpeakerStream] = {}
     tasks: list[asyncio.Task] = [asyncio.create_task(sender())]
     call_id = None
+    authorized = key_ok(None)   # with a key configured, nothing is processed until a valid "start"
 
     def stream_for(speaker: Speaker) -> SpeakerStream:
         if speaker not in streams:  # open the STT session on the first audio from that speaker
@@ -94,6 +108,8 @@ async def call_socket(ws: WebSocket):
             if msg["type"] == "websocket.disconnect":
                 break
             if msg.get("bytes") is not None:
+                if not authorized:
+                    continue   # never open (paid) STT streams for an unauthenticated client
                 try:
                     speaker, pcm = parse_audio_frame(msg["bytes"])
                 except FrameError as e:
@@ -103,6 +119,11 @@ async def call_socket(ws: WebSocket):
             elif msg.get("text") is not None:
                 data = json.loads(msg["text"])
                 if data.get("type") == "start":
+                    if not key_ok(data.get("key")):
+                        log.warning("rejected a call with a missing/wrong access key")
+                        await sink({"type": "error", "message": "Access key missing or wrong (Settings → Access key)."})
+                        break
+                    authorized = True
                     call_id = data.get("callId") or uuid.uuid4().hex[:12]
                     CALLS[call_id] = brain
                     while len(CALLS) > MAX_CALLS:
@@ -160,7 +181,7 @@ def _brain(call_id: str) -> CallBrain:
     return brain
 
 
-@app.post("/calls/{call_id}/ticket/draft")
+@app.post("/calls/{call_id}/ticket/draft", dependencies=[Depends(require_key)])
 async def ticket_draft(call_id: str):
     """Draft only. Nothing is stored here."""
     brain = _brain(call_id)
@@ -173,7 +194,7 @@ async def ticket_draft(call_id: str):
     return {"draft": draft.model_dump(), "llmMs": ms}
 
 
-@app.post("/calls/{call_id}/ticket/approve")
+@app.post("/calls/{call_id}/ticket/approve", dependencies=[Depends(require_key)])
 async def ticket_approve(call_id: str, ticket: TicketDraft):
     """The engineer approved (possibly edited) the draft: now, and only now, we save it.
     FastAPI validates the JSON body into TicketDraft for us (like @RequestBody @Valid)."""

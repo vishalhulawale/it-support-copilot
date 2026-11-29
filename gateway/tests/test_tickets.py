@@ -1,5 +1,7 @@
 """M3: drafting never saves; only the approve endpoint writes, with the engineer's edits."""
 
+from dataclasses import replace
+
 from fastapi.testclient import TestClient
 
 from app import main
@@ -81,3 +83,35 @@ def test_resolution_status_and_cited_sources():
     assert is_resolved("Customer uploaded the new bundle; test order passed.")
     cards = [{"citations": [{"title": "RB-001"}, {"title": "SUP-2291"}]}, {"citations": [{"title": "RB-001"}]}]
     assert cited_sources(cards) == ["RB-001", "SUP-2291"]
+
+
+# ---------- access key (Cloud Run) ----------
+
+def test_http_endpoints_need_the_key_when_one_is_configured(monkeypatch):
+    store = make_call(monkeypatch)
+    monkeypatch.setattr(main, "settings", replace(main.settings, client_key="s3cret"))
+    client = TestClient(main.app)
+    assert client.post("/calls/c1/ticket/draft").status_code == 401
+    assert client.post("/calls/c1/ticket/draft", headers={"x-copilot-key": "nope"}).status_code == 401
+    assert client.post("/calls/c1/ticket/draft", headers={"x-copilot-key": "s3cret"}).status_code == 200
+    assert store.saved == []
+
+
+def test_socket_rejects_wrong_key_and_ignores_audio(monkeypatch):
+    monkeypatch.setattr(main, "settings", replace(main.settings, client_key="s3cret"))
+    opened = []
+    monkeypatch.setattr(main, "_stt_client", object())       # skip creating real Google clients
+    monkeypatch.setattr(main, "_gemini", None)
+    monkeypatch.setattr(main, "_search", None)
+    monkeypatch.setattr(main, "SpeakerStream", lambda *a: opened.append(a))
+    with TestClient(main.app).websocket_connect("/ws/call") as ws:
+        ws.send_bytes(bytes([0]) + b"\x00\x00" * 160)     # audio before start: ignored
+        ws.send_json({"type": "start", "key": "wrong"})
+        assert ws.receive_json()["type"] == "error"
+    assert opened == []
+
+
+def test_no_key_configured_means_no_check(monkeypatch):
+    make_call(monkeypatch)
+    monkeypatch.setattr(main, "settings", replace(main.settings, client_key=""))
+    assert TestClient(main.app).post("/calls/c1/ticket/draft").status_code == 200

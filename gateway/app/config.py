@@ -34,6 +34,8 @@ class Settings:
     # Bucket the data store imports from; approved call notes go to kb/calls/ there.
     kb_bucket: str = os.environ.get("SEED_BUCKET", "").removeprefix("gs://").strip("/")
     ticket_model: str = os.environ.get("TICKET_MODEL", "gemini-3.5-flash-lite")
+    # Access key the extension must send (Cloud Run: injected from Secret Manager). Empty = no check (localhost).
+    client_key: str = os.environ.get("CLIENT_KEY", "")
 
 
 settings = Settings()

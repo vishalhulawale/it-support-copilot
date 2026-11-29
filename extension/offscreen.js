@@ -69,12 +69,13 @@ function disarm() {
   tabStream = tabMonitor = null;
 }
 
-function openSocket(url, replay) {
+function openSocket(url, replay, key) {
   return new Promise((resolve, reject) => {
     ws = new WebSocket(url);
     ws.binaryType = "arraybuffer";
     ws.onopen = () => {
-      ws.send(JSON.stringify({ type: "start", replay }));
+      // The access key goes in the first message, not the URL, so it never lands in request logs.
+      ws.send(JSON.stringify({ type: "start", replay, key }));
       resolve();
     };
     ws.onerror = () => reject(new Error(`Cannot connect to ${url}. Is the gateway running?`));
@@ -83,9 +84,9 @@ function openSocket(url, replay) {
   });
 }
 
-async function start({ gatewayUrl, replay }) {
+async function start({ gatewayUrl, replay, key }) {
   const c = await audioContext();
-  await openSocket(gatewayUrl, replay);
+  await openSocket(gatewayUrl, replay, key);
 
   // Customer: the Meet tab, or the bundled recording in Replay mode.
   if (replay) {

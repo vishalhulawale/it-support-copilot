@@ -13,7 +13,7 @@ const els = {
   latency: $("latency"), cards: $("cards"), showOriginal: $("showOriginal"),
   createTicket: $("createTicket"), actionStatus: $("actionStatus"), sheet: $("ticketSheet"),
   form: $("ticketForm"), approve: $("approveTicket"), discard: $("discardTicket"), copySummary: $("copySummary"),
-  popout: $("popout"), latencyTop: $("latencyTop"), costSlot: $("costSlot"),
+  accessKey: $("accessKey"), popout: $("popout"), latencyTop: $("latencyTop"), costSlot: $("costSlot"),
   similar: $("similar"), similarList: $("similarList"),
 };
 
@@ -31,13 +31,15 @@ let lat = { transcript: [], fix: null };
 let similar = new Map();  // ticket title -> uri, newest first
 
 // ---------- settings ----------
-chrome.storage.local.get(["gateway", "replay", "showOriginal"]).then((s) => {
+chrome.storage.local.get(["gateway", "accessKey", "replay", "showOriginal"]).then((s) => {
   if (s.gateway) els.gateway.value = s.gateway;
+  els.accessKey.value = s.accessKey || "";
   els.replay.checked = !!s.replay;
   els.showOriginal.checked = !!s.showOriginal;
   document.body.classList.toggle("show-original", els.showOriginal.checked);
 });
 els.gateway.addEventListener("change", () => chrome.storage.local.set({ gateway: els.gateway.value }));
+els.accessKey.addEventListener("change", () => chrome.storage.local.set({ accessKey: els.accessKey.value.trim() }));
 els.replay.addEventListener("change", () => chrome.storage.local.set({ replay: els.replay.checked }));
 els.showOriginal.addEventListener("change", () => {
   chrome.storage.local.set({ showOriginal: els.showOriginal.checked });
@@ -301,7 +303,7 @@ els.start.addEventListener("click", async () => {
   setStatus("Starting…");
   await chrome.runtime.sendMessage({ target: "sw", type: "ensureOffscreen" });
   await chrome.runtime.sendMessage({
-    target: "offscreen", type: "start", gatewayUrl: els.gateway.value, replay: els.replay.checked,
+    target: "offscreen", type: "start", gatewayUrl: els.gateway.value, replay: els.replay.checked, key: els.accessKey.value.trim(),
   });
   setLive(true);
 });
@@ -314,7 +316,7 @@ els.stop.addEventListener("click", async () => {
 // ---------- ticket: draft -> engineer edits -> approve (only then is anything saved) ----------
 async function api(path, body) {
   const res = await fetch(httpBase(els.gateway.value) + path, {
-    method: "POST", headers: { "content-type": "application/json" },
+    method: "POST", headers: { "content-type": "application/json", "x-copilot-key": els.accessKey.value.trim() },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
