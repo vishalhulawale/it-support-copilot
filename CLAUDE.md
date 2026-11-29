@@ -4,7 +4,9 @@ You are helping me build a working prototype for the hack2skill "Build with Goog
 
 ## About me
 - Senior Java developer (9 years, Spring Boot). Beginner in Python and in building LLM apps.
-- When you write Python, keep it simple and add short comments explaining anything non-obvious. Explain new Google Cloud concepts in one or two lines the first time they come up.
+- **All backend services and scripts are Python** (gateway, agent, spikes, eval). The only non-Python code is the Chrome extension, which has to be JavaScript.
+- Because I'm new to Python, keep it simple and add short comments explaining anything non-obvious. When a Python idiom has a close Java/Spring equivalent (e.g. `async`/`await` vs CompletableFuture, FastAPI dependency injection vs Spring beans, pydantic vs Jackson DTOs), mention it in a one-line comment the first time. Explain new Google Cloud concepts in one or two lines the first time they come up.
+- Python stack: Python 3.12, a `venv` per service, dependencies pinned in `requirements.txt`, `pytest` for tests. Gateway uses FastAPI + uvicorn (async WebSockets) and the official async Google Cloud client libraries.
 - I'm on Windows with Chrome. Ask me before assuming other tools are installed.
 
 ## The product (what judges already saw in our deck)
@@ -33,7 +35,7 @@ Chrome extension (MV3)
   └─ side panel / pop-out UI (transcript, fix card, reply, sentiment, approve buttons)
         │  WebSocket (two labelled 16 kHz PCM16 mono streams + JSON events)
         ▼
-Cloud Run gateway (Java 21, Spring Boot 3)
+Cloud Run gateway (Python 3.12, FastAPI + uvicorn, asyncio)
   ├─ Speech-to-Text v2, Chirp 3 streaming  (one stream per speaker)
   ├─ Gemini Flash: intent, entities (error codes, account IDs), sentiment, reply draft,
   │                Hinglish normalisation (Devanagari → Latin script)
@@ -63,8 +65,9 @@ ADK agent (Python) on Vertex AI Agent Engine, registered in the Gemini Enterpris
 echoops/
   CLAUDE.md
   extension/        Chrome MV3 extension, plain JavaScript (no build step unless needed)
-  gateway/          Spring Boot 3, Java 21, Maven
+  gateway/          Python 3.12, FastAPI + uvicorn, requirements.txt, pytest
   agent/            Python ADK agent + deploy script
+  spikes/           M0 risk spikes (Python scripts)
   data/             Seed runbooks (markdown) and past tickets (JSON/markdown) for the data store
   eval/             Code-switching test set + scripts
   docs/             metrics.md, demo-script.md, setup.md
@@ -75,8 +78,8 @@ echoops/
 ### M0 – Setup and three risk spikes (Day 1, 29–30 Nov)
 - Write `docs/setup.md`: GCP project, APIs to enable, service account and roles, budget alert on the $100 credits, Gemini Enterprise app + data store setup. Give me click-by-click console steps where needed.
 - Seed data: write 12–15 realistic runbooks and 15–20 past tickets for a fictional SaaS company "Acme Retail Cloud" (payments, login/SSO, API rate limits, webhooks, deploy rollbacks, certificate expiry, DB timeouts). Include error codes like `ERR_PAY_502`, `AUTH_401_SSO`, `RATE_429`. I'll upload them to Drive / Cloud Storage for the data store.
-- **Spike A:** small Java program that streams a WAV file to Chirp 3 and prints interim and final results with timestamps. Test with one Hinglish recording.
-- **Spike B:** small Java (or Python) program that calls streamAssist with a question like "checkout failing with ERR_PAY_502 after cert rotation" and prints the answer and citations, with timing.
+- **Spike A:** small Python script that streams a WAV file to Chirp 3 and prints interim and final results with timestamps. Test with one Hinglish recording.
+- **Spike B:** small Python script that calls streamAssist with a question like "checkout failing with ERR_PAY_502 after cert rotation" and prints the answer and citations, with timing.
 - **Spike C:** hello-world ADK agent deployed to Agent Engine and registered in Gemini Enterprise.
 - Exit criteria: all three spikes work, and I know our real latency for STT and streamAssist. If a spike fails, stop and tell me the options.
 
@@ -102,7 +105,7 @@ echoops/
 ### M4 – Prove the three reviewer asks (Day 5)
 - **Latency:** stamp every stage per utterance: audio chunk received, first interim transcript, final transcript, entities ready, retrieval started, first retrieval result, fix card rendered in the panel. Show a small latency badge in the panel (e.g. "transcript 420 ms · fix 1.6 s"). Write `eval/latency_report` that runs the replay WAVs N times with both streams active and outputs p50/p95 per stage as a markdown table.
 - **Code-switching:** `eval/codeswitch/` with 15 short Hinglish support utterances (I'll record them, give me the script to read), expected transcripts, and expected entities. Script computes word error rate (after Latin-script normalisation) and exact-match rate for error codes / account IDs. Output a markdown table.
-- **Cost per call:** count per call: STT minutes for each stream, Gemini input/output tokens per model, streamAssist queries, Agent Engine calls. Multiply by unit prices from `gateway/src/main/resources/pricing.yaml` (I'll fill in from the official pricing pages; you put clearly marked placeholders and the URLs). Show a "This call cost ₹X / $Y" card at the end of each call and store it in Firestore.
+- **Cost per call:** count per call: STT minutes for each stream, Gemini input/output tokens per model, streamAssist queries, Agent Engine calls. Multiply by unit prices from `gateway/pricing.yaml` (I'll fill in from the official pricing pages; you put clearly marked placeholders and the URLs). Show a "This call cost ₹X / $Y" card at the end of each call and store it in Firestore.
 - Exit: `docs/metrics.md` has real latency, accuracy and cost tables I can screenshot for the video.
 
 ### M5 – Deploy, polish, demo (Day 6)

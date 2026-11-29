@@ -1,0 +1,25 @@
+# Secrets - never commit
+.env
+*.key.json
+*-sa.json
+service-account*.json
+credentials*.json
+
+# Generated upload copies of seed data
+data/upload/
+
+
+# Python
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+*.pyc
+
+# Audio recordings (large, personal)
+*.wav
+!eval/**/sample-*.wav
+
+# OS
+Thumbs.db
+.DS_Store
