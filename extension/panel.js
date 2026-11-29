@@ -30,6 +30,26 @@ let cardEls = new Map();  // fix-card key -> element
 let lat = { transcript: [], fix: null };
 let similar = new Map();  // ticket title -> uri, newest first
 
+// ---------- theme: light by default, toggle in the header, shared by side panel and pop-out ----------
+const themeBtn = $("theme");
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  themeBtn.textContent = dark ? "☀" : "☾";
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  themeBtn.title = label;
+  themeBtn.setAttribute("aria-label", label);
+}
+applyTheme("light");
+chrome.storage.local.get("theme").then((s) => applyTheme(s.theme));
+themeBtn.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(next);
+  chrome.storage.local.set({ theme: next });
+});
+// The other window (side panel <-> pop-out) follows when the theme changes.
+chrome.storage.onChanged.addListener((changes) => { if (changes.theme) applyTheme(changes.theme.newValue); });
+
 // ---------- settings ----------
 chrome.storage.local.get(["gateway", "accessKey", "replay", "showOriginal"]).then((s) => {
   if (s.gateway) els.gateway.value = s.gateway;
