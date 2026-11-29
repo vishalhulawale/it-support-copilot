@@ -1,6 +1,6 @@
 # Progress log
 
-## Current milestone: M2 – Understanding and grounded fix (M1 done; M0 GE web-app check waiting on Cloud Identity)
+## Current milestone: M3 – Actions with approval (M1, M2 done; M0 GE web-app check waiting on Cloud Identity)
 
 ### Done (29 Nov 2026)
 - CLAUDE.md: **all backend services are Python** (FastAPI gateway, Python spikes, Python ADK agent). The extension stays JavaScript.
@@ -69,6 +69,16 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 - Chirp 3 + SUPERSHORT gives few interims for this clip, so "speculative from interim" rarely fires; finals arrive ~0.85 s after each phrase anyway.
 - Tests: 25 pytest, 10 node.
 - User-tested 29 Nov: new panel in Replay looks fine; **real Meet call works** (M1 exit met).
+
+### M3 – Actions with approval (29 Nov 2026)
+- Cloud (user-approved): Firestore `(default)` Native in asia-south1; `roles/datastore.user` for the Agent Engine service agent; agent redeployed in place; call notes imported into acme-kb.
+- Gateway: `POST /calls/{id}/ticket/draft` (Gemini drafts per POL-001 in ~2 s, **saves nothing**) and `POST /calls/{id}/ticket/approve` (Firestore `tickets/` + `calls/`, call note `gs://…-copilot-kb/kb/calls/<ticketId>-<customer>.txt` + incremental import). CORS only for `chrome-extension://` origins. Runbooks come from the citations actually shown.
+- Panel: Create ticket → editable draft ("Not saved yet") → Approve & save / Discard / Copy message.
+- Agent tools: `get_call_notes`, `draft_ticket` (POL-001 severity, never saved), `draft_customer_summary`. Model gemini-3.5-flash-lite. `deploy.py update` keeps the resource name, so the GE registration still works.
+- Verified: real approve → Firestore docs, KB note searchable minutes later (top hit for "what did we promise Metro Gadgets"); deployed agent answers with both commitments word for word.
+- Change vs CLAUDE.md: call summaries go to Cloud Storage (what acme-kb indexes), not a Drive folder.
+- Not done (stretch): Gmail draft, Live API voice command.
+- Still to check by the user: panel ticket flow in Chrome; asking the agent inside the GE web app (blocked on the organization / Cloud Identity).
 
 ### Waiting on the user
 - [ ] GE web app identity: console → app → Integration shows "choose an identity provider" (**Use Google Identity** vs Workforce Identity Federation). Needed to open the GE web app and test the agent end to end.
