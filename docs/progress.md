@@ -56,7 +56,7 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 - Gateway (`gateway/`): FastAPI WS `/ws/call`. Frames are a 1-byte speaker tag + PCM16 16 kHz; one Chirp 3 stream per speaker (us, supershort), roll-over at 240 s (after a final) or 285 s hard limit. Events include `lagMs` (result time − gateway arrival of that audio). 11 pytest tests.
 - `gateway/tools/replay_client.py`: streams WAVs at real-time pace, optionally both speakers. **Two simultaneous streams: phrase finals 0.75–1.19 s lag.**
 - Extension (`extension/`): toolbar icon opens the side panel and arms tab capture (stream ID in the SW → offscreen doc). Start/Stop in the panel. Mic via the offscreen doc (`permission.html` grants it once). AudioWorklet downsampler (6 node tests). Replay mode plays `replay/cust_err_pay_502_take_a.mp3` aloud and streams it as the customer.
-- Not yet tested in Chrome by the user: load unpacked, replay mode, real Meet call.
+- Chrome test (29 Nov): load unpacked + Replay mode work, transcript shows in the panel. Still to test: mic grant, real Meet call.
 - Domain `itsupportcopilot.xyz` bought (Namecheap, 29 Nov) for Cloud Identity → GCP Organization → GE web app.
 
 ### Waiting on the user
