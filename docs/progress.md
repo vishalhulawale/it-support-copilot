@@ -36,12 +36,16 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 - App `support-copilot`, ID `support-copilot_1795958822610`, location global (in `.env` as `GE_APP_ID`). No data store connected yet.
 - "Plans & billing" in the GE console shows paid subscriptions only. The trial is listed under **Manage users → Gemini Enterprise licenses**.
 
+### Spike B – streamAssist: WORKS but TOO SLOW for live path (29 Nov 2026)
+- Data store `acme-kb` created + imported (36/36) via REST. Attached to the app via the console (REST patch refused; see spikes/README.md).
+- streamAssist grounded only with `toolsSpec.vertexAiSearchSpec.dataStoreSpecs=[acme-kb]`; **first text ~19 s** (planner thinking).
+- Data-store Search API: **~1.4 s** fresh query, correct hits. Answer API: ~5 s first text. Full table in spikes/README.md.
+
 ### Waiting on the user
-- (nothing)
+- [ ] **Architecture decision:** live-path retrieval = data-store Search + Gemini Flash (fast), with streamAssist kept for the Gemini Enterprise app / a "deep answer" button? (CLAUDE.md currently says streamAssist on the live path.)
 
 ### Next steps (Claude; each needs the user's OK)
-1. Data store `acme-kb` from the bucket + app `support-copilot` (setup §7.2–7.4), console smoke test
-2. Spike B (streamAssist, Python), Spike C (ADK agent)
+1. Spike B (streamAssist, Python), Spike C (ADK agent)
 
 ### Open risks / decisions
 - **Gemini Enterprise edition:** resolved, Plus trial. Still unknown: whether a personal Gmail identity can use the app/agent registration end-to-end (we find out in Spike B/C).
@@ -54,4 +58,6 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 |---|---|---|
 | STT phrase final, after phrase ends (us, supershort) | 0.71–0.89 s | Spike A, 29 Nov |
 | STT last final after audio ends | 0.88 s | Spike A, 29 Nov |
-| streamAssist | – | Spike B |
+| streamAssist first text (grounded) | ~19 s | Spike B, 29 Nov |
+| Data-store search (fresh query) | 1.40–1.51 s | Spike B2, 29 Nov |
+| Answer API first text | 5.1–6.4 s | Spike B2, 29 Nov |

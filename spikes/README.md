@@ -54,3 +54,36 @@ It includes the network round trip to the region.
    M2 needs (a) Gemini Flash entity extraction that maps these onto the known catalogue (`data/error-codes.md`), and
    (b) optionally STT model adaptation (phrase hints). The supported-languages table lists "model adaptation: yes" for chirp_3 hi-IN.
 4. The `us` and `eu` regions are about equally fast from the dev PC. `us` is closer to Gemini/Vertex and Gemini Enterprise (global/us).
+
+## Spike B: Gemini Enterprise streamAssist (`spike_b_stream_assist.py`) + alternatives (`spike_b2_search_answer.py`)
+
+Setup done on 29 Nov 2026: data store `acme-kb` (unstructured, layout chunking 500 tokens, 36/36 docs imported via the
+Discovery Engine v1 REST API). It's attached to app `support-copilot`. **That attach step had to be done in the console**: `engines.patch`
+returns "Engines with multiple data stores can not remove data stores such that <2 data stores remain linked".
+
+API: Discovery Engine **v1** `assistants.streamAssist`, `google-cloud-discoveryengine==0.20.7`
+(`discoveryengine_v1.AssistantServiceAsyncClient.stream_assist`, assistant `default_assistant`).
+
+```powershell
+python spike_b_stream_assist.py --data-store acme-kb            # grounded
+python spike_b_stream_assist.py --data-store acme-kb --model gemini-2.5-flash
+python spike_b2_search_answer.py "some question" --runs 1       # search + answer API timings
+```
+
+### Results (question: "checkout failing with ERR_PAY_502 after cert rotation", from the local dev PC)
+
+| API | First text | Done | Grounded on acme-kb? |
+|---|---|---|---|
+| streamAssist, default | 25–33 s | 34–38 s | **No**: generic answer from model knowledge, 0 citations |
+| streamAssist, `toolsSpec.vertexAiSearchSpec` = acme-kb | **19 s** | 30 s | Yes: RB-001, RB-011, SUP-2291, SUP-2317, error-codes |
+| streamAssist + acme-kb + `gemini-2.5-flash` | 25 s | 33 s | Yes (`gemini-2.5-flash-lite` → "disabled by default") |
+| Answer API (`streamAnswer` on the app), fresh query | 5.1–6.4 s | 8–10 s | Yes, same citations |
+| Search API on the **app** (`engines/…/servingConfigs/default_search`), fresh query | – | 4.0–4.9 s | Yes (repeat query cached: 0.5 s) |
+| Search API on the **data store** (`dataStores/acme-kb/servingConfigs/default_search`), fresh query, curl | – | **1.40–1.51 s** | Yes, top-2 hits correct for all 5 test questions |
+
+### What we learned
+1. streamAssist answers well, with Acme-specific steps and correct citations, but only when you pass `toolsSpec` pointing at the data store.
+   Without it the assistant answers from general knowledge.
+2. **streamAssist is far too slow for the live path.** The default assistant runs about 20 s of planner/"thinking" steps
+   before the first answer text, and a faster model doesn't help. Our M2 target is a fix card within ~2 s of the customer finishing.
+3. The fastest grounded option is data-store search (~1.4 s) followed by our own Gemini Flash call to write the fix card from the returned chunks.
