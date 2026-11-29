@@ -1,26 +1,41 @@
 # Setup – Support Voice Copilot (EchoOps)
 
-Follow the sections in order. Each step says **when** you need it, so you can stop once you've reached the milestone you're working on.
+Follow the sections in order. Each step says **when** it's needed.
 All commands are for **PowerShell on Windows** unless marked otherwise.
+
+## Who does what
+
+- **You (human):** install the local tools (§0) and the Google Cloud CLI, and log in (§1, §2.3 login lines). You also do the few steps only a person can: accepting terms or a trial in the console, and choosing the billing account.
+- **Claude Code:** runs every resource-creating command in §2–§11 from this repo's terminal. Before each group of commands, Claude shows you what it will create and what it costs, and waits for your OK (CLAUDE.md working rule). The commands stay written out here, so you can see exactly what was run and repeat it by hand if needed.
 
 > 💰 **Cost rule:** enabling APIs and creating empty resources costs nothing. You pay for *usage*: Speech-to-Text minutes, Gemini tokens, Gemini Enterprise queries, and Cloud Run while it runs. Check billing **every day** (§12).
 
-| § | Section | Needed for |
-|---|---|---|
-| 0 | Local tools | everything |
-| 1 | Install and configure the Google Cloud CLI | everything |
-| 2 | GCP project, billing, local credentials | everything |
-| 3 | Budget alert | before spending anything |
-| 4 | Enable APIs | Spikes A–C |
-| 5 | Region choices | Spikes A–C |
-| 6 | Upload seed data to Cloud Storage | Spike B |
-| 7 | Gemini Enterprise: edition, data store, app | Spike B, C |
-| 8 | Agent Engine prerequisites | Spike C, M3 |
-| 9 | Firestore | M3 |
-| 10 | Gateway service account (Cloud Run) | M5 |
-| 11 | `.env` file | Spikes onwards |
-| 12 | Daily billing check | every day |
-| 13 | Troubleshooting | when stuck |
+| § | Section | Who | Needed for |
+|---|---|---|---|
+| 0 | Local tools | **You** | everything |
+| 1 | Install and configure the Google Cloud CLI | **You** | everything |
+| 2 | GCP project, billing, local credentials | Claude (login lines: **you**) | everything |
+| 3 | Budget alert | Claude (console fallback: you) | before spending anything |
+| 4 | Enable APIs | Claude | Spikes A–C |
+| 5 | Region choices | (reference) | Spikes A–C |
+| 6 | Upload seed data to Cloud Storage | Claude | Spike B |
+| 7 | Gemini Enterprise: edition, data store, app | **You** accept edition/trial; Claude does the rest | Spike B, C |
+| 8 | Agent Engine prerequisites | Claude | Spike C, M3 |
+| 9 | Firestore | Claude | M3 |
+| 10 | Gateway service account (Cloud Run) | Claude | M5 |
+| 11 | `.env` file | Claude | Spikes onwards |
+| 12 | Daily billing check | **You** | every day |
+| 13 | Troubleshooting | either | when stuck |
+
+### Your hand-over checklist
+When these work, tell Claude "gcloud is ready":
+```powershell
+gcloud --version
+gcloud auth list                                   # your account has a *
+gcloud auth application-default print-access-token # prints a long token (ADC works)
+py -3.12 --version
+```
+You don't need a project yet. Claude can create it in §2.1 once you OK it, or you can create it in the console and give Claude the Project ID.
 
 ---
 
@@ -72,23 +87,28 @@ gcloud auth list       # your account has a * next to it
 
 ## 2. GCP project, billing, local credentials
 
-### 2.1 Create the project (console)
-1. Go to https://console.cloud.google.com/projectcreate
-2. **Project name:** `echoops-copilot`. Note the **Project ID** shown under the name (it may get a suffix, e.g. `echoops-copilot-123456`).
-3. **Create.**
+### 2.1 Create the project (Claude runs)
+```powershell
+# Project IDs are globally unique, so add a suffix
+$PROJECT_ID = "echoops-copilot-" + (Get-Random -Minimum 1000 -Maximum 9999)
+gcloud projects create $PROJECT_ID --name="echoops-copilot"
+```
+Console alternative: https://console.cloud.google.com/projectcreate
 
-### 2.2 Link billing / credits
-1. https://console.cloud.google.com/billing → make sure the billing account holding your **$100 hackathon credits** is listed (Billing → **Credits** shows the remaining balance).
-2. Billing → **Account management** → **My projects** tab → on `echoops-copilot`, click ⋮ → **Change billing** → pick the credits billing account.
+### 2.2 Link billing / credits (Claude runs; you confirm which account)
+```powershell
+gcloud billing accounts list        # you tell Claude which one holds the $100 credits
+gcloud billing projects link $PROJECT_ID --billing-account=XXXXXX-XXXXXX-XXXXXX
+gcloud billing projects describe $PROJECT_ID   # billingEnabled: true
+```
+Console check: Billing → **Credits** shows the remaining balance.
 
 ### 2.3 Point gcloud and ADC at the project
 ```powershell
-# Replace with your real Project ID
-$PROJECT_ID = "echoops-copilot-123456"
-
 gcloud config set project $PROJECT_ID
 
-# ADC for Python libraries (opens the browser once)
+# YOU run this one: ADC for the Python libraries (opens the browser once).
+# Do it during hand-over (§1) if you haven't already.
 gcloud auth application-default login
 
 # Tell ADC which project to bill API calls to ("quota project").
@@ -108,6 +128,19 @@ As project **Owner**, your own account already has every permission the spikes n
 
 A budget only **emails** you; it does **not** stop spending. That's why we also check daily (§12).
 
+**Claude runs** (CLI version):
+```powershell
+gcloud services enable billingbudgets.googleapis.com
+gcloud billing budgets create --billing-account=XXXXXX-XXXXXX-XXXXXX `
+  --display-name="echoops-100" --budget-amount=100USD `
+  --filter-projects="projects/$PROJECT_ID" --credit-types-treatment=exclude-all-credits `
+  --threshold-rule=percent=0.25 --threshold-rule=percent=0.50 `
+  --threshold-rule=percent=0.75 --threshold-rule=percent=0.90 `
+  --threshold-rule=percent=1.0,basis=forecasted-spend
+```
+`exclude-all-credits` matters: otherwise the credits net your cost to $0 and the alert never fires. Alert emails go to billing admins (you).
+
+**Console fallback** (if the CLI command is refused):
 1. https://console.cloud.google.com/billing → pick the credits billing account → **Budgets & alerts** → **Create budget**.
 2. **Name:** `echoops-100`. **Projects:** `echoops-copilot`. **Services:** all.
 3. **Credits:** *untick* "Discounts / Promotions and others" in the cost calculation. Otherwise credits net your cost to $0 and the alert never fires.
@@ -195,7 +228,9 @@ Re-run steps 2–3 whenever the seed data changes, then **re-import** in the dat
 
 > **Gemini Enterprise** is Google's agentic search/assistant product. You connect **data stores** (indexed company content), and an **app** puts search, chat and agents on top of them. `streamAssist` is the API that asks the app a question and streams back a grounded answer with citations.
 
-### 7.1 ⚠️ Check edition and identity first (possible blocker)
+### 7.1 ⚠️ Check edition and identity first (possible blocker) – **you do this**
+Accepting a trial or subscription is a contract and billing decision, so you do it in the console. Claude then creates the data store and app (§7.2–7.4) through the Discovery Engine REST API, or walks you through the console clicks if the API route isn't supported.
+
 1. Console → search **"Gemini Enterprise"** → open it. On first visit it asks you to **start a trial / subscribe** and choose an **edition**.
 2. Pick **Standard** or **Plus** (a trial if offered). **Registering our ADK agent (Spike C) needs Standard or Plus.** Business edition can't register custom agents.
 3. It may ask you to configure an **identity provider**. Choose **Google Identity**.
