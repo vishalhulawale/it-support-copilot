@@ -58,10 +58,9 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 ### Next steps (Claude; each needs the user's OK)
 1. After identity is set: test "Support Copilot Agent" in the GE web app → M0 done
 2. M1 (audio pipeline)
-3. (old) Spike B (streamAssist, Python), Spike C (ADK agent)
 
 ### Open risks / decisions
-- **Gemini Enterprise edition:** resolved, Plus trial. Still unknown: whether a personal Gmail identity can use the app/agent registration end-to-end (we find out in Spike B/C).
+- **Gemini Enterprise edition:** resolved, Plus trial. Still unknown: whether a personal Gmail identity can use the app/agent registration end-to-end — depends on the Google Identity choice in the GE console (pending).
 - **Drive vs Cloud Storage for call summaries (M3):** the Drive connector usually needs Google Workspace. If we don't have it, propose writing summaries to the Cloud Storage bucket with periodic data-store sync. To be decided in M3. The architecture hasn't changed yet.
 - **Chirp 3 region:** resolved → `us`. **New open question:** Cloud Run/Firestore region (`asia-south1` vs `us-central1`) now that STT is in the US. Measure in M1. The bucket is already in asia-south1 (that's fine; it's only read by the data store).
 - **Gemini Flash model ID:** `gemini-2.5-flash` is GA; Gemini 3 Flash showed as preview in search results. Pick in M2 after checking the current model list.
