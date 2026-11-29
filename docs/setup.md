@@ -196,10 +196,10 @@ Check: `gcloud services list --enabled`
 
 | Service | Region | Why |
 |---|---|---|
-| Speech-to-Text Chirp 3 | `asia-south1` (Mumbai) | Chirp 3 launched there; closest to us = lower latency. **Spike A confirms it works.** Fallback: `us`. |
+| Speech-to-Text Chirp 3 | `us` (multi-region) | **Measured in Spike A (29 Nov 2026):** `asia-south1` rejects chirp_3 + hi-IN ("no longer generally available in region asia-south1"). `us` and `eu` both work; `us` was marginally faster. |
 | Gemini Flash (Vertex AI) | `global` endpoint | Best availability for the newest models |
 | Gemini Enterprise app + data store | `global` | Console default for apps |
-| Firestore, Cloud Run, buckets | `asia-south1` | Close to the STT region |
+| Firestore, Cloud Run, buckets | `asia-south1` (bucket exists) | **Open:** STT is now in `us`, so Cloud Run in `us-central1` may be faster overall. Decide in M1 by measuring. |
 | Agent Engine | `us-central1` | Widest support; latency doesn't matter for post-call work. Confirmed in Spike C. |
 
 > ⚠️ Chirp 3's region list changes. Before Spike A, I'll check the [Chirp 3 model page](https://docs.cloud.google.com/speech-to-text/docs/models/chirp-3) and the [STT locations page](https://docs.cloud.google.com/speech-to-text/docs/locations) again.

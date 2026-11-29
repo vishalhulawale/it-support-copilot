@@ -24,19 +24,29 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 - ElevenLabs: hosted connector `claude.ai ElevenLabs` (https://api.elevenlabs.io/v1/mcp, OAuth, authorized from the claude.ai web session). No API key stored locally. Use: synthetic Hinglish customer audio for replay mode and latency tests. The code-switching eval still uses the user's real recordings.
 - ffmpeg 9.0.2 installed (winget): used to convert recordings to 16 kHz mono PCM16 WAV.
 
+### Spike A – Chirp 3 streaming: DONE (29 Nov 2026)
+- Test clip: synthetic Hinglish customer (ElevenLabs, Metro Gadgets / ACR-10156 / ERR_PAY_502), MP3 + README in `data/audio/` (WAVs git-ignored, regenerate with ffmpeg).
+- `spikes/spike_a_chirp3_stream.py` (STT v2 gRPC, `SpeechAsyncClient`, `google-cloud-speech==2.41.0`). Full table in `spikes/README.md`.
+- **Region changed:** `asia-south1` rejects chirp_3 + hi-IN (`PERMISSION_DENIED … no longer generally available`). Using **`us`** (`.env`, `.env.example`, setup.md updated). `eu` is equally fast.
+- **Must use `endpointing_sensitivity=SUPERSHORT`.** Standard endpointing only emits an interim every ~5 s. Supershort gives one final per phrase, **0.71–0.89 s** after the phrase ends.
+- Error codes come back mangled (`ERR पे 502`, `ERR 502`, `ACR 10156`) → M2 entity extraction must map them to the catalogue; consider STT phrase hints (model adaptation).
+
 ### Waiting on the user
 - [ ] Activate the Gemini Enterprise edition/trial in the console (setup §7.1). **Watch for:** Business-only edition, or a personal-Gmail/no-org block
 
 ### Next steps (Claude; each needs the user's OK)
 1. Data store `acme-kb` from the bucket + app `support-copilot` (setup §7.2–7.4), console smoke test
-2. Spike A (Chirp 3 streaming, Python). Can start now, before Gemini Enterprise is ready; needs one Hinglish WAV from the user
-3. Spike B (streamAssist, Python), Spike C (ADK agent)
+2. Spike B (streamAssist, Python), Spike C (ADK agent)
 
 ### Open risks / decisions
 - **Gemini Enterprise edition & identity:** custom ADK agent registration needs Standard/Plus. A personal Gmail account may not be enough. Unknown until §7.1.
 - **Drive vs Cloud Storage for call summaries (M3):** the Drive connector usually needs Google Workspace. If we don't have it, propose writing summaries to the Cloud Storage bucket with periodic data-store sync. To be decided in M3. The architecture hasn't changed yet.
-- **Chirp 3 region:** `asia-south1` planned; Spike A confirms it.
+- **Chirp 3 region:** resolved → `us`. **New open question:** Cloud Run/Firestore region (`asia-south1` vs `us-central1`) now that STT is in the US. Measure in M1. The bucket is already in asia-south1 (that's fine; it's only read by the data store).
 - **Gemini Flash model ID:** `gemini-2.5-flash` is GA; Gemini 3 Flash showed as preview in search results. Pick in M2 after checking the current model list.
 
 ### Measured numbers
-None yet (Spikes A/B produce the first STT and streamAssist latencies).
+| Stage | Value | Source |
+|---|---|---|
+| STT phrase final, after phrase ends (us, supershort) | 0.71–0.89 s | Spike A, 29 Nov |
+| STT last final after audio ends | 0.88 s | Spike A, 29 Nov |
+| streamAssist | – | Spike B |
