@@ -41,6 +41,47 @@
 
     <section class="transcript" id="transcript" aria-live="polite"></section>
 
+    <footer class="actions">
+      <span id="actionStatus" class="status"></span>
+      <button id="createTicket" class="primary" disabled>Create ticket</button>
+    </footer>
+
+    <!-- Ticket draft editor. Nothing is saved until "Approve & save". -->
+    <section class="sheet" id="ticketSheet" hidden>
+      <div class="sheet-head">
+        <h2>Ticket draft</h2>
+        <span class="badge">Not saved yet</span>
+      </div>
+      <form id="ticketForm" class="ticket">
+        <label>Title <input name="title" required></label>
+        <div class="two">
+          <label>Customer <input name="customer"></label>
+          <label>Severity
+            <select name="severity">
+              <option>Sev 1</option><option>Sev 2</option><option>Sev 3</option><option>Sev 4</option>
+            </select>
+          </label>
+        </div>
+        <div class="two">
+          <label>Account IDs <input name="accountIds" data-list></label>
+          <label>Error codes <input name="errorCodes" data-list></label>
+        </div>
+        <label>Summary <textarea name="summary" rows="3"></textarea></label>
+        <label>Steps tried <small>(one per line)</small> <textarea name="stepsTried" rows="2" data-lines></textarea></label>
+        <label>Resolution <input name="resolution" placeholder="Empty = still open"></label>
+        <label>Commitments made <small>(one per line; never refunds/credits)</small>
+          <textarea name="commitments" rows="2" data-lines></textarea></label>
+        <label>Next actions <small>(one per line)</small> <textarea name="nextActions" rows="3" data-lines></textarea></label>
+        <label>Runbooks used <input name="runbooks" data-list></label>
+        <label>Message to customer <textarea name="customerSummary" rows="4"></textarea></label>
+      </form>
+      <div class="sheet-actions">
+        <button id="discardTicket">Discard</button>
+        <button id="copySummary">Copy message</button>
+        <button id="approveTicket" class="primary">Approve &amp; save</button>
+      </div>
+    </section>
+
     <script type="module" src="panel.js"></script>
   </body>
 </html>

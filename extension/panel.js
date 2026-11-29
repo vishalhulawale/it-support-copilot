@@ -3,6 +3,7 @@
 // Everything from the network is rendered with textContent / DOM nodes, never innerHTML.
 
 import { highlight } from "./highlight.js";
+import { fromFormValues, httpBase, toFormValues } from "./ticket.js";
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -10,7 +11,10 @@ const els = {
   gateway: $("gateway"), transcript: $("transcript"), live: $("live"), grantMic: $("grantMic"),
   context: $("context"), needle: $("needle"), moodText: $("moodText"), chips: $("chips"),
   latency: $("latency"), cards: $("cards"), showOriginal: $("showOriginal"),
+  createTicket: $("createTicket"), actionStatus: $("actionStatus"), sheet: $("ticketSheet"),
+  form: $("ticketForm"), approve: $("approveTicket"), discard: $("discardTicket"), copySummary: $("copySummary"),
 };
+let callId = null;        // set by the gateway's "ready" event; used for post-call actions
 const LABEL = { customer: "Customer", engineer: "You" };
 
 let interimEl = {};      // speaker -> element showing that speaker's current interim text
@@ -58,6 +62,9 @@ function sourceLink(uri) {
 }
 
 function reset() {
+  callId = null;
+  els.createTicket.disabled = true;
+  els.sheet.hidden = true;
   els.transcript.replaceChildren();
   els.cards.replaceChildren();
   els.chips.replaceChildren();
@@ -208,7 +215,11 @@ function renderCard(ev) {
 // ---------- events from the gateway ----------
 function render(ev) {
   switch (ev.type) {
-    case "ready": return setStatus(`Connected (call ${ev.callId}).`);
+    case "ready":
+      callId = ev.callId;
+      els.createTicket.disabled = false;
+      els.actionStatus.textContent = "";
+      return setStatus(`Connected (call ${ev.callId}).`);
     case "error": return setStatus(ev.message, "error");
     case "transcript": return ev.text && renderTranscript(ev);
     case "insight": return renderInsight(ev);
@@ -233,6 +244,80 @@ els.start.addEventListener("click", async () => {
 els.stop.addEventListener("click", async () => {
   await chrome.runtime.sendMessage({ target: "offscreen", type: "stop" });
   setLive(false);
+});
+
+// ---------- ticket: draft -> engineer edits -> approve (only then is anything saved) ----------
+async function api(path, body) {
+  const res = await fetch(httpBase(els.gateway.value) + path, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail ? JSON.stringify(data.detail) : `HTTP ${res.status}`);
+  return data;
+}
+
+function fillForm(ticket) {
+  const v = toFormValues(ticket);
+  for (const field of els.form.elements) if (field.name in v) field.value = v[field.name];
+}
+
+function readForm() {
+  const values = {};
+  for (const field of els.form.elements) if (field.name) values[field.name] = field.value;
+  return fromFormValues(values);
+}
+
+function openSheet(open) {
+  els.sheet.hidden = !open;
+  const badge = els.sheet.querySelector(".badge");
+  badge.textContent = "Not saved yet";
+  badge.className = "badge";
+  els.approve.disabled = false;
+}
+
+els.createTicket.addEventListener("click", async () => {
+  if (!callId) return;
+  els.createTicket.disabled = true;
+  els.actionStatus.textContent = "Drafting ticket…";
+  try {
+    const { draft, llmMs } = await api(`/calls/${callId}/ticket/draft`);
+    fillForm(draft);
+    openSheet(true);
+    els.actionStatus.textContent = `Draft ready in ${secs(llmMs)}. Review, then approve.`;
+  } catch (e) {
+    els.actionStatus.textContent = `Draft failed: ${e.message}`;
+  } finally {
+    els.createTicket.disabled = false;
+  }
+});
+
+els.discard.addEventListener("click", () => {
+  openSheet(false);
+  els.actionStatus.textContent = "Draft discarded. Nothing was saved.";
+});
+
+els.copySummary.addEventListener("click", async () => {
+  await navigator.clipboard.writeText(els.form.elements.customerSummary.value);
+  els.copySummary.textContent = "Copied";
+  setTimeout(() => (els.copySummary.textContent = "Copy message"), 1200);
+});
+
+els.approve.addEventListener("click", async () => {
+  const ticket = readForm();
+  if (!ticket.title) return els.form.elements.title.focus();
+  els.approve.disabled = true;
+  try {
+    const saved = await api(`/calls/${callId}/ticket/approve`, ticket);
+    const badge = els.sheet.querySelector(".badge");
+    badge.textContent = `Saved as ${saved.ticketId}`;
+    badge.className = "badge saved";
+    els.actionStatus.textContent = `Ticket ${saved.ticketId} saved · call note added to the knowledge base.`;
+    setTimeout(() => openSheet(false), 1500);
+  } catch (e) {
+    els.approve.disabled = false;
+    els.actionStatus.textContent = `Save failed: ${e.message}`;
+  }
 });
 
 // The offscreen document can't show a permission prompt, so ask from a normal tab once.
