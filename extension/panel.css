@@ -57,7 +57,7 @@ button.link { border: 0; padding: 0; background: none; color: var(--accent); fon
 .topbar { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 12px 0 16px;
           border-bottom: 1px solid var(--line); background: var(--paper); }
 .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
-.brand .mark { width: 20px; height: 20px; fill: var(--accent); flex: none; }
+.brand .mark { width: 22px; height: 22px; flex: none; }
 .brand h1 { font-size: 15px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tools { display: flex; gap: 2px; }
 .live { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 650; color: var(--live); }
