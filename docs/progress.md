@@ -98,7 +98,7 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 ### Waiting on the user
 - [ ] GE web app identity: console → app → Integration shows "choose an identity provider" (**Use Google Identity** vs Workforce Identity Federation). Needed to open the GE web app and test the agent end to end.
   - **BLOCKED (29 Nov):** "Use Google Identity" fails with `Error while setting up AclConfig: Project 818923029074 does not belong to any GCP Organization.` The GE **web app** needs the project inside an Organization (Cloud Identity or Workspace). The **APIs** (search, streamAssist, agent registration, Agent Engine) all work without one. Options presented to the user.
-  - **30 Nov:** Cloud Identity Free signed up (business EchoOps, super-admin `admin@itsupportcopilot.xyz`), domain verified by a TXT record in Namecheap. Next: the GCP Organization appears → move `echoops-copilot-6836` into it → retry "Use Google Identity" in GE.
+  - **30 Nov:** Cloud Identity Free signed up (business EchoOps, super-admin `admin@itsupportcopilot.xyz`), domain verified by a TXT record in Namecheap. Organization **itsupportcopilot.xyz (ID 249276280802)** created 30 Nov (via Cloud console → Google Cloud Setup → Organization, after creating an empty `echoops-org-bootstrap` project as the admin; no billing). The admin is Organization Administrator. Next: move `echoops-copilot-6836` into it → retry "Use Google Identity" in GE → delete `echoops-org-bootstrap`.
 
 - [ ] Reload the extension, set Settings → Gateway URL (`bash gateway/deploy.sh url`) + Access key (`bash gateway/deploy.sh key`, copies to clipboard), try the pop-out on a real Meet call.
 - [ ] Record the 15 code-switch lines in your own voice (replaces the synthetic clips).
