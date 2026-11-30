@@ -93,6 +93,7 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 - **Re-measured on Cloud Run (23:05)**: final transcript p50 0.60 s / p95 0.75 s (customer), 0.58 / 0.81 s (engineer, simultaneous); search 0.18 s; card write 1.0 s; **fix card p50 2.7 s / p95 2.9 s, ~11 s before the customer stops talking**. Code-switching WER 2.2 %, codes 13/13, accounts 3/3. Cost $0.028 (₹2.62) per demo call; ≈ $0.49 (₹45) per 10-min call.
 - Evals can target Cloud Run: `COPILOT_URL=wss://…/ws/call COPILOT_KEY=$(gcloud secrets versions access latest --secret copilot-client-key)`.
 - `docs/demo-script.md` (90 s Hinglish call, shot list ≤ 2 min, Plan B with Replay mode) and root `README.md`.
+- **UI polish (29–30 Nov):** light/dark toggle (light default); redesign — 2–3 px radii, cobalt accent, saffron/slate speaker rails, latency stat pills with on-target dots, numbered fix steps, reply quote block, big cost total, call timer, Replay switch; three columns only ≥ 900 px wide. Extension icon (headset + code mark, `extension/icons/`) also used in the panel header.
 
 ### Waiting on the user
 - [ ] GE web app identity: console → app → Integration shows "choose an identity provider" (**Use Google Identity** vs Workforce Identity Federation). Needed to open the GE web app and test the agent end to end.
