@@ -35,9 +35,13 @@ data_store_search:
   per_1000_queries: 4.00
 
 stream_assist:
-  # Not listed per query on the pricing pages (Gemini Enterprise is licensed per user). Not on the live
-  # in-call path, so it is 0 per call; leave null until we price the "Deep answer" button.
-  per_query: null
+  # "Deep answer" button only (not on the live path). Gemini Enterprise is licensed per user: each
+  # licence includes "Assistant | 160 queries per day" (Standard) / "200 queries per day" (Plus),
+  # pooled per project. Above the pool: "Assistant | Queries per day | $0.10 per query"
+  # (https://docs.cloud.google.com/gemini/enterprise/docs/overages, read 30 Nov 2026). The docs don't say
+  # whether API calls (streamAssist) draw from that pool, so we price every query at the overage rate:
+  # an upper bound, like the search price above.
+  per_query: 0.10
 
 agent_engine:
   # https://cloud.google.com/vertex-ai/pricing  (now "Gemini platform pricing" > Agents)

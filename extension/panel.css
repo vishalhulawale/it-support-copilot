@@ -138,9 +138,9 @@ mark.acct { background: var(--acct-soft); color: var(--acct); }
         border-radius: var(--r2); padding: 14px 16px 12px; }
 .card.old { opacity: .55; }
 .card h2 { font-size: 17px; line-height: 1.3; font-weight: 650; letter-spacing: -.01em; margin-bottom: 12px; }
-.card ol { list-style: none; margin: 0 0 14px; padding: 0; counter-reset: step; display: flex; flex-direction: column; gap: 8px; }
-.card li { counter-increment: step; display: grid; grid-template-columns: 22px 1fr; gap: 10px; line-height: 1.45; }
-.card li::before { content: counter(step); display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r1);
+.card > ol { list-style: none; margin: 0 0 14px; padding: 0; counter-reset: step; display: flex; flex-direction: column; gap: 8px; }
+.card > ol > li { counter-increment: step; display: grid; grid-template-columns: 22px 1fr; gap: 10px; line-height: 1.45; }
+.card > ol > li::before { content: counter(step); display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r1);
                    background: var(--accent-soft); color: var(--accent); font: 700 12px/1 var(--sans); }
 .reply { background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: var(--r1); padding: 10px 12px; margin-bottom: 12px; }
 .reply .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;
@@ -153,6 +153,29 @@ mark.acct { background: var(--acct-soft); color: var(--acct); }
 .cites a:hover { color: var(--accent); border-color: var(--accent-line); }
 .cardmeta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .cardmeta .fast { color: var(--ok); font-weight: 600; }
+
+.cardactions { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px;
+               border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); }
+.cardactions .btn { flex: none; }
+
+/* deep answer (streamAssist): quieter than the fix card, reads like a briefing */
+.deep { position: relative; margin-top: 12px; padding: 12px 14px; background: var(--canvas);
+        border: 1px solid var(--line); border-radius: var(--r2); }
+.deep .progress { top: 0; }
+.deephead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.deephead strong { font-size: 13px; }
+.deepstatus { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; text-align: right; }
+.deep.failed .deepstatus { color: var(--warn); }
+.deepbody { font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.deepbody h3 { font-size: 13.5px; font-weight: 700; margin: 12px 0 4px; }
+.deepbody h3:first-child { margin-top: 0; }
+.deepbody p { margin: 0 0 6px; }
+.deepbody ul, .deepbody ol { margin: 0 0 8px; padding-left: 20px; }
+.deepbody li { margin-bottom: 3px; }
+.deepbody hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+.deepbody code { font: 600 12px var(--mono); background: var(--paper); border: 1px solid var(--line);
+                 border-radius: var(--r1); padding: 0 4px; }
+.deeplabel { margin: 10px 0 6px; font-size: 12px; font-weight: 650; color: var(--ink-2); }
 
 .card.pending { border-top-color: var(--line-strong); color: var(--ink-2); font-size: 13.5px; }
 .progress { position: absolute; top: -3px; left: 0; right: 0; height: 3px; overflow: hidden; }

@@ -31,6 +31,8 @@ class Settings:
     # Gemini Enterprise data store with the runbooks + past tickets
     ge_location: str = os.environ.get("GE_LOCATION", "global")
     data_store: str = os.environ.get("DATA_STORE_ID", "acme-kb")
+    # Gemini Enterprise app (engine) whose assistant answers "Deep answer" requests (streamAssist).
+    ge_app_id: str = os.environ.get("GE_APP_ID", "")
     # Bucket the data store imports from; approved call notes go to kb/calls/ there.
     kb_bucket: str = os.environ.get("SEED_BUCKET", "").removeprefix("gs://").strip("/")
     ticket_model: str = os.environ.get("TICKET_MODEL", "gemini-3.5-flash-lite")

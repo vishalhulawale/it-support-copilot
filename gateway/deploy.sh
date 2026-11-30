@@ -51,7 +51,7 @@ deploy)
     --service-account "$SA" --allow-unauthenticated \
     --timeout 3600 --concurrency 20 --cpu 1 --memory 1Gi \
     --min-instances 0 --max-instances 2 --no-cpu-throttling \
-    --set-env-vars "GCP_PROJECT_ID=$PROJECT,STT_LOCATION=$STT_LOCATION,VERTEX_LOCATION=$VERTEX_LOCATION,GE_LOCATION=$GE_LOCATION,SEED_BUCKET=$SEED_BUCKET" \
+    --set-env-vars "GCP_PROJECT_ID=$PROJECT,STT_LOCATION=$STT_LOCATION,VERTEX_LOCATION=$VERTEX_LOCATION,GE_LOCATION=$GE_LOCATION,SEED_BUCKET=$SEED_BUCKET,GE_APP_ID=$GE_APP_ID" \
     --set-secrets "CLIENT_KEY=$SECRET:latest"
   ;;
 warm) $G run services update "$SERVICE" --region "$REGION" --min-instances 1 ;;

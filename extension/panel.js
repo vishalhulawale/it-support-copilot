@@ -3,6 +3,7 @@
 // Everything from the network is rendered with textContent / DOM nodes, never innerHTML.
 
 import { highlight } from "./highlight.js";
+import { parseBlocks, parseInline } from "./richtext.js";
 import { fromFormValues, httpBase, toFormValues } from "./ticket.js";
 
 const $ = (id) => document.getElementById(id);
@@ -278,11 +279,104 @@ function renderCard(ev) {
               el("span", null, `Search ${secs(t.searchMs)}`), el("span", null, `Written in ${secs(t.cardMs)}`));
   if (ev.fromInterim) meta.append(el("span", null, "Started before the sentence ended"));
 
-  card.replaceChildren(el("h2", null, ev.title), steps, reply, cites, meta);
+  const more = el("div", "cardactions");
+  const deepBtn = el("button", "btn sm", "Deep answer");
+  deepBtn.title = "Ask the Gemini Enterprise assistant for root cause, checks and the full fix (about 30 s). Read-only.";
+  deepBtn.addEventListener("click", () => runDeepAnswer(card, ev.title, deepBtn));
+  more.append(deepBtn, el("span", null, "Root cause, checks and full fix from all runbooks and past tickets. About 30 s."));
+
+  card.replaceChildren(el("h2", null, ev.title), steps, reply, cites, meta, more);
+  if (card._deep) card.append(card._deep);   // keep an open deep answer when the card is refined
   // newest card's similar tickets go first
   similar = new Map([...(ev.related || []).map((t) => [t.title, t.uri]), ...similar]);
   renderSimilar();
   if (lat.fix == null) { lat.fix = t.sinceAudioMs; renderLatency(); }
+}
+
+// ---------- deep answer (streamAssist, on demand; read-only, nothing is saved) ----------
+function renderRich(node, text) {
+  const nodes = [];
+  let list = null;   // consecutive list items share one <ul>/<ol>
+  for (const b of parseBlocks(text)) {
+    if (b.type !== "li") list = null;
+    if (b.type === "hr") { nodes.push(el("hr")); continue; }
+    const tag = b.type === "h" ? "h3" : b.type === "li" ? "li" : "p";
+    const item = el(tag);
+    for (const seg of parseInline(b.text)) item.append(seg.kind === "text" ? document.createTextNode(seg.text) : el(seg.kind === "b" ? "strong" : "code", null, seg.text));
+    if (b.type === "li") {
+      if (!list || list.ordered !== (b.n != null)) {
+        list = { el: el(b.n != null ? "ol" : "ul"), ordered: b.n != null };
+        nodes.push(list.el);
+      }
+      if (b.n != null) item.value = b.n;
+      item.style.marginLeft = `${b.depth * 16}px`;
+      list.el.append(item);
+    } else nodes.push(item);
+  }
+  node.replaceChildren(...nodes);
+}
+
+async function runDeepAnswer(card, cardTitle, btn) {
+  if (!callId) return;
+  btn.disabled = true;
+  const box = el("section", "deep");
+  const head = el("div", "deephead");
+  const status = el("span", "deepstatus", "Asking the Gemini Enterprise assistant…");
+  head.append(el("strong", null, "Deep answer"), status);
+  const body = el("div", "deepbody");
+  box.append(el("div", "progress"), head, body);
+  card._deep?.remove();
+  card._deep = box;
+  card.append(box);
+
+  const t0 = performance.now();
+  const tick = setInterval(() => { if (!body.textContent) status.textContent = `Searching runbooks and past tickets… ${Math.round((performance.now() - t0) / 1000)} s`; }, 1000);
+  let text = "";
+  const finish = (msg) => { clearInterval(tick); box.querySelector(".progress")?.remove(); btn.disabled = false; if (msg) status.textContent = msg; };
+  try {
+    const res = await fetch(httpBase(els.gateway.value) + `/calls/${callId}/deep-answer`, {
+      method: "POST", headers: { "content-type": "application/json", "x-copilot-key": els.accessKey.value.trim() },
+      body: JSON.stringify({ cardTitle }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `HTTP ${res.status}`);
+    // NDJSON: one JSON event per line, arriving while the assistant writes.
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "text") {
+          text += ev.text;
+          renderRich(body, text);
+          status.textContent = "Writing…";
+        } else if (ev.type === "done") {
+          const cites = el("div", "cites");
+          for (const c of ev.citations || []) {
+            const a = el("a", null, c.title);
+            a.href = sourceLink(c.uri); a.target = "_blank"; a.rel = "noopener";
+            cites.append(a);
+          }
+          if (cites.childElementCount) box.append(el("div", "deeplabel", "Sources"), cites);
+          finish(`Ready in ${secs(ev.totalMs)}` + (ev.firstTextMs != null ? `, first words after ${secs(ev.firstTextMs)}` : ""));
+          if (!text) body.textContent = "The assistant found no answer for this one.";
+        } else if (ev.type === "error") {
+          finish();
+          status.textContent = `No deep answer: ${ev.message}`;
+          box.classList.add("failed");
+        }
+      }
+    }
+    finish();
+  } catch (e) {
+    finish(`No deep answer: ${e.message}`);
+    box.classList.add("failed");
+  }
 }
 
 // ---------- cost of this call (sent by the gateway when the call ends) ----------

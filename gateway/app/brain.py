@@ -98,6 +98,7 @@ class CallBrain:
         self.metrics = {"gemini_calls": 0, "gemini_hedges": 0, "searches": 0,
                         "tokens_in": 0, "tokens_out": 0, "tokens_thinking": 0}
         self.by_model: dict[str, dict] = {}   # per-model token counts for the cost card
+        self.deep_answers = 0                 # "Deep answer" (streamAssist) requests on this call
 
     # ---- entry point (called for every transcript event, never blocks) ----
 
@@ -167,7 +168,8 @@ class CallBrain:
     def usage(self, stt_seconds: dict[str, float]) -> dict:
         """Everything that costs money on this call (see pricing.py)."""
         return {"sttSeconds": stt_seconds, "gemini": self.by_model, "searches": self.metrics["searches"],
-                "streamAssist": 0, "agentEngineCalls": 0}  # neither is on the live in-call path
+                "streamAssist": self.deep_answers,  # only when the engineer presses "Deep answer"
+                "agentEngineCalls": 0}  # the agent is post-call / Gemini Enterprise app only
 
     @staticmethod
     def _merge(into: list[str], new: list[str]) -> None:

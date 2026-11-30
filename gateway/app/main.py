@@ -17,9 +17,12 @@ from collections import OrderedDict
 
 from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
 from .actions import TicketDraft, cited_sources, ticket_prompt
 from .brain import CallBrain
+from .deep_answer import DeepAnswer, deep_question
 from .config import settings
 from .llm import Gemini, draft_ticket
 from .pricing import compute_cost, load_prices
@@ -41,6 +44,7 @@ _stt_client = None
 _gemini = None
 _search = None
 _store = None
+_deep = None
 CALLS: "OrderedDict[str, CallBrain]" = OrderedDict()  # recent calls, kept in memory for post-call actions
 MAX_CALLS = 20
 
@@ -193,6 +197,41 @@ async def ticket_draft(call_id: str):
     # Runbooks come from the citations we actually showed, not from the model's memory.
     draft.runbooks = cited_sources(brain.card_list) or draft.runbooks
     return {"draft": draft.model_dump(), "llmMs": ms}
+
+
+class DeepAnswerRequest(BaseModel):   # request body (~ a Jackson DTO)
+    cardTitle: str | None = None        # the fix card the button was pressed on (adds context)
+
+
+@app.post("/calls/{call_id}/deep-answer", dependencies=[Depends(require_key)])
+async def deep_answer(call_id: str, req: DeepAnswerRequest):
+    """Read-only grounded answer from the Gemini Enterprise assistant, streamed as NDJSON
+    (one JSON object per line) so the panel can show text as it arrives. Nothing is saved."""
+    global _deep
+    brain = _brain(call_id)
+    if not brain.dialogue:
+        raise HTTPException(400, "nothing was said on this call yet")
+    if _deep is None:
+        _deep = DeepAnswer()
+    question = deep_question(brain.dialogue, brain.entities(), req.cardTitle)
+    brain.deep_answers += 1   # counted on the call's cost card (if the call is still running)
+    log.info("call %s: deep answer requested", call_id)
+
+    def line(obj: dict) -> str:
+        return json.dumps(obj, ensure_ascii=False) + "\n"
+
+    async def lines():
+        yield line({"type": "question", "text": question})
+        try:
+            async for ev in _deep.stream(question):
+                yield line(ev)
+        except TimeoutError:
+            yield line({"type": "error", "message": "The assistant took too long. Try again."})
+        except Exception as e:
+            log.warning("deep answer failed: %s", e)
+            yield line({"type": "error", "message": str(e)[:200]})
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
 @app.post("/calls/{call_id}/ticket/approve", dependencies=[Depends(require_key)])
