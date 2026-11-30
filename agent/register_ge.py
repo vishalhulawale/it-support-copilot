@@ -41,9 +41,12 @@ def main(cmd: str, arg: str | None):
         engine = (HERE / ".deployed").read_text().strip()
         body = {
             "displayName": "Support Copilot Agent",
-            "description": "Helps Acme Retail Cloud support engineers: finds the runbook for an "
-                           "error code. (Spike C hello-world; M3 adds tickets and call notes.)",
+            "description": "Answers questions about past Acme Retail Cloud support calls: what we "
+                           "promised a customer, open tickets and next actions, and the runbook "
+                           "for an error code.",
             "adkAgentDefinition": {"provisionedReasoningEngine": {"reasoningEngine": engine}},
+            # Visible to every user of the Gemini Enterprise app (not only the person who registered it).
+            "sharingConfig": {"scope": "ALL_USERS"},
         }
         r = requests.post(BASE, headers=headers(), data=json.dumps(body), timeout=60)
     elif cmd == "list":

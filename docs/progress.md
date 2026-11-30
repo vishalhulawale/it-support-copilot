@@ -79,7 +79,7 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 - Verified: real approve → Firestore docs, KB note searchable minutes later (top hit for "what did we promise Metro Gadgets"); deployed agent answers with both commitments word for word.
 - Change vs CLAUDE.md: call summaries go to Cloud Storage (what acme-kb indexes), not a Drive folder.
 - Not done (stretch): Gmail draft, Live API voice command.
-- User-tested the panel ticket flow in Chrome (29 Nov). Still to check: asking the agent inside the GE web app (blocked on the organization / Cloud Identity).
+- User-tested the panel ticket flow in Chrome (29 Nov). 30 Nov: agent tested in the GE web app (as admin@itsupportcopilot.xyz): "What did we promise Metro Gadgets?" → commitments from SUP-1129-154700.
 
 ### M4 – Metrics (29 Nov 2026)
 - **Latency** (`eval/latency_report.py`, 5 dual-stream replays): final transcript p50 0.91 s / p95 1.07 s (customer), 0.92 / 1.15 s (engineer at the same time); entities 2.1 s; search 1.0 s; card write 1.3 s; **fix card p50 4.3 s / p95 4.8 s from the triggering words, ~10 s before the customer stops talking**. An earlier run had a worse tail (p95 2.7 s / 7.6 s), noted in `docs/metrics.md`.
@@ -96,20 +96,25 @@ Local environment notes: Python 3.12.10 installed. gcloud 594.0.1 lives in `C:\P
 - **UI polish (29–30 Nov):** light/dark toggle (light default); redesign — 2–3 px radii, cobalt accent, saffron/slate speaker rails, latency stat pills with on-target dots, numbered fix steps, reply quote block, big cost total, call timer, Replay switch; three columns only ≥ 900 px wide. Extension icon (headset + code mark, `extension/icons/`) also used in the panel header.
 
 ### Waiting on the user
-- [ ] GE web app identity: console → app → Integration shows "choose an identity provider" (**Use Google Identity** vs Workforce Identity Federation). Needed to open the GE web app and test the agent end to end.
+- [x] GE web app identity (DONE 30 Nov): console → app → Integration shows "choose an identity provider" (**Use Google Identity** vs Workforce Identity Federation). Needed to open the GE web app and test the agent end to end.
   - **BLOCKED (29 Nov):** "Use Google Identity" fails with `Error while setting up AclConfig: Project 818923029074 does not belong to any GCP Organization.` The GE **web app** needs the project inside an Organization (Cloud Identity or Workspace). The **APIs** (search, streamAssist, agent registration, Agent Engine) all work without one. Options presented to the user.
-  - **30 Nov:** Cloud Identity Free signed up (business EchoOps, super-admin `admin@itsupportcopilot.xyz`), domain verified by a TXT record in Namecheap. Organization **itsupportcopilot.xyz (ID 249276280802)** created 30 Nov (via Cloud console → Google Cloud Setup → Organization, after creating an empty `echoops-org-bootstrap` project as the admin; no billing). The admin is Organization Administrator. Next: move `echoops-copilot-6836` into it → retry "Use Google Identity" in GE → delete `echoops-org-bootstrap`.
+  - **30 Nov:** Cloud Identity Free signed up (business EchoOps, super-admin `admin@itsupportcopilot.xyz`), domain verified by a TXT record in Namecheap. Organization **itsupportcopilot.xyz (ID 249276280802)** created 30 Nov (via Cloud console → Google Cloud Setup → Organization, after creating an empty `echoops-org-bootstrap` project as the admin; no billing). The admin is Organization Administrator. Then (30 Nov, user approved all steps):
+    - Admin granted Organization Policy Administrator; org policy **Domain restricted sharing (`iam.allowedPolicyMemberDomains`) set to Allow all** (secure-by-default would block the Gmail owner and Cloud Run `allUsers`). Other 25 default policies left on. Watch out: the Cloud Build default-service-account policies (`cloudbuild.*`) now apply — if `deploy.sh deploy` fails on the build step, that's the first suspect.
+    - Gmail account granted Project Creator + Project Mover on the org; `gcloud beta projects move echoops-copilot-6836 --organization 249276280802`. Verified after: `/health` 200, `allUsers` invoker intact, full replay call (transcript 0.58 s, fix 2.65 s, ₹2.61).
+    - GE identity set to Google Identity via API (`aclConfig.idpConfig.idpType = GSUITE`; the console only offered "Confirm Workforce Identity"). Web app: https://vertexaisearch.cloud.google.com/home/cid/952500e3-02b8-4070-ad83-4eb735d927b3
+    - `admin@itsupportcopilot.xyz` granted `roles/discoveryengine.user` on the project (has a Plus licence). Agent shared with ALL_USERS (`sharingConfig`) and its description updated; `agent/register_ge.py` now sets both.
+    - `echoops-org-bootstrap` shut down (deleted after 30 Dec 2026).
 
 - [ ] Reload the extension, set Settings → Gateway URL (`bash gateway/deploy.sh url`) + Access key (`bash gateway/deploy.sh key`, copies to clipboard), try the pop-out on a real Meet call.
 - [ ] Record the 15 code-switch lines in your own voice (replaces the synthetic clips).
 - [ ] Demo take: teammate as the customer; `bash gateway/deploy.sh warm` before, `cool` after. Check billing daily.
 
 ### Next steps (Claude; each needs the user's OK)
-1. After identity is set: test "Support Copilot Agent" in the GE web app → M0 done (needed for the 1:38 shot in the demo script)
+1. ~~Test the agent in the GE web app~~ done 30 Nov → M0 complete. For the 1:38 shot, sign in to the web app as admin@itsupportcopilot.xyz (the Gmail account isn't a user of the org's app).
 2. Polish from the user's real-call feedback on the pop-out; Day 7 buffer.
 
 ### Open risks / decisions
-- **Gemini Enterprise edition:** resolved, Plus trial. Still unknown: whether a personal Gmail identity can use the app/agent registration end-to-end — depends on the Google Identity choice in the GE console (pending).
+- **Gemini Enterprise edition:** resolved, Plus trial. Resolved 30 Nov: the web app is used with the org identity admin@itsupportcopilot.xyz.
 - **Drive vs Cloud Storage for call summaries (M3):** the Drive connector usually needs Google Workspace. If we don't have it, propose writing summaries to the Cloud Storage bucket with periodic data-store sync. To be decided in M3. The architecture hasn't changed yet.
 - **Chirp 3 region:** resolved → `us`. **New open question:** Cloud Run/Firestore region (`asia-south1` vs `us-central1`) now that STT is in the US. Measure in M1. The bucket is already in asia-south1 (that's fine; it's only read by the data store).
 - **Gemini Flash model ID:** `gemini-2.5-flash` is GA; Gemini 3 Flash showed as preview in search results. Pick in M2 after checking the current model list.
