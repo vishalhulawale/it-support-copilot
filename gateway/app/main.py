@@ -20,6 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from .accounts import AccountDirectory
 from .actions import TicketDraft, cited_sources, ticket_prompt
 from .brain import CallBrain
 from .deep_answer import DeepAnswer, deep_question
@@ -45,6 +46,7 @@ _gemini = None
 _search = None
 _store = None
 _deep = None
+_accounts = AccountDirectory()   # Firestore client is created on the first lookup
 CALLS: "OrderedDict[str, CallBrain]" = OrderedDict()  # recent calls, kept in memory for post-call actions
 MAX_CALLS = 20
 
@@ -80,7 +82,7 @@ async def call_socket(ws: WebSocket):
     async def emit(event: dict) -> None:
         await outbox.put(event)
 
-    brain = CallBrain(_gemini, _search, emit)
+    brain = CallBrain(_gemini, _search, emit, accounts=_accounts)
 
     async def sink(event: dict) -> None:  # STT events: to the panel, and customer text to the brain
         await outbox.put(event)
@@ -192,7 +194,7 @@ async def ticket_draft(call_id: str):
     brain = _brain(call_id)
     if not brain.dialogue:
         raise HTTPException(400, "nothing was said on this call yet")
-    draft, usage, ms = await draft_ticket(_gemini, ticket_prompt(brain.dialogue, brain.entities(), brain.card_list))
+    draft, usage, ms = await draft_ticket(_gemini, ticket_prompt(brain.dialogue, brain.entities(), brain.card_list, brain.account))
     brain._count(usage)
     # Runbooks come from the citations we actually showed, not from the model's memory.
     draft.runbooks = cited_sources(brain.card_list) or draft.runbooks

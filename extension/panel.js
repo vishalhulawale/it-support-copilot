@@ -6,12 +6,13 @@ import { highlight } from "./highlight.js";
 import { parseBlocks, parseInline } from "./richtext.js";
 import { fromFormValues, httpBase, toFormValues } from "./ticket.js";
 import { alertMessage, moodLabel, nextAlert, smoothMood } from "./mood.js";
+import { accountRows, shortDate } from "./account.js";
 
 const $ = (id) => document.getElementById(id);
 const els = {
   start: $("start"), stop: $("stop"), replay: $("replay"), status: $("status"),
   gateway: $("gateway"), transcript: $("transcript"), live: $("live"), grantMic: $("grantMic"),
-  context: $("context"), needle: $("needle"), moodText: $("moodText"), chips: $("chips"), moodAlert: $("moodAlert"),
+  context: $("context"), needle: $("needle"), moodText: $("moodText"), chips: $("chips"), moodAlert: $("moodAlert"), account: $("account"), acctTop: $("acctTop"),
   latency: $("latency"), cards: $("cards"), showOriginal: $("showOriginal"),
   createTicket: $("createTicket"), actionStatus: $("actionStatus"), sheet: $("ticketSheet"),
   form: $("ticketForm"), approve: $("approveTicket"), discard: $("discardTicket"), copySummary: $("copySummary"),
@@ -117,6 +118,8 @@ function reset() {
   entities = { errorCodes: [], accountIds: [], products: [] };
   lat = { transcript: [], fix: null };
   resetMood();
+  els.account.replaceChildren(); els.account.hidden = true; delete els.account.dataset.id;
+  els.acctTop.textContent = ""; els.acctTop.hidden = true;
   els.context.hidden = true;
 }
 
@@ -216,6 +219,42 @@ function renderSimilar() {
   });
   els.similarList.replaceChildren(...items);
   els.similar.hidden = items.length === 0;
+}
+
+// ---------- account (read-only lookup in the gateway's account records) ----------
+function renderAccount(ev) {
+  const a = ev.account;
+  if (els.account.dataset.id && els.account.dataset.id !== a.accountId) return; // keep the first account of the call
+  els.context.hidden = false;
+  els.account.dataset.id = a.accountId;
+  const head = el("div", "acct-head");
+  head.append(el("strong", "name", a.name), el("span", "chip acct", a.accountId));
+  const dl = el("dl", "kv");
+  for (const [k, v] of accountRows(a)) dl.append(el("dt", null, k), el("dd", null, v));
+  const parts = [head, dl];
+  if (a.recentTickets?.length) {
+    const ul = el("ul", "acct-tickets");
+    for (const t of a.recentTickets) {
+      const li = el("li");
+      li.append(el("span", "tid", t.id), el("span", "ttl", t.title),
+        el("span", "tmeta", [t.severity, t.status, shortDate(t.date)].filter(Boolean).join(" · ")));
+      ul.append(li);
+    }
+    parts.push(el("h4", null, "Recent tickets"), ul);
+  }
+  const ms = ev.timing?.lookupMs;
+  parts.push(el("p", "src", `From account records${ms != null ? ` · ${ms} ms` : ""}`));
+  els.account.replaceChildren(...parts);
+  els.account.hidden = false;
+  els.acctTop.textContent = `${a.name} · ${a.accountId}`;
+  els.acctTop.hidden = false;
+}
+
+function renderUnknownAccount(ev) {
+  if (els.account.dataset.id) return; // an account is already shown
+  els.context.hidden = false;
+  els.account.replaceChildren(el("p", "src", `${ev.accountId} isn't in the account records. Check the ID with the customer.`));
+  els.account.hidden = false;
 }
 
 // ---------- fix cards ----------
@@ -434,6 +473,8 @@ function render(ev) {
     case "fixcard": return renderCard(ev);
     case "fixcard_superseded": return supersede(ev);
     case "cost": return renderCost(ev);
+    case "account": return renderAccount(ev);
+    case "account_unknown": return renderUnknownAccount(ev);
   }
 }
 

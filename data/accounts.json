@@ -1,0 +1,101 @@
+[
+  {
+    "accountId": "ACR-10156", "name": "Metro Gadgets Hub", "plan": "Enterprise", "region": "Mumbai",
+    "processor": "NovaPay · bring your own credentials", "contact": "Sanjay Kulkarni, Head of E-commerce",
+    "accountManager": "Neha Iyer", "customerSince": "2023-04", "lastDeploy": "2026-12-03T10:15:00+05:30",
+    "openTickets": 0,
+    "recentTickets": [
+      {"id": "SUP-2321", "title": "Storefront 503s during flash sale (DB_POOL_EXHAUSTED)", "severity": "Sev 1", "status": "Resolved", "date": "2026-11-14"}
+    ]
+  },
+  {
+    "accountId": "ACR-10482", "name": "Sharma Electronics", "plan": "Growth", "region": "Delhi NCR",
+    "processor": "NovaPay · bring your own credentials", "contact": "Amit Sharma, Owner",
+    "accountManager": "Karan Mehta", "customerSince": "2022-11", "lastDeploy": "2026-11-28T16:40:00+05:30",
+    "openTickets": 0,
+    "recentTickets": [
+      {"id": "SUP-2291", "title": "Checkout failing with ERR_PAY_502 after NovaPay certificate rotation", "severity": "Sev 1", "status": "Resolved", "date": "2026-10-14"},
+      {"id": "SUP-2244", "title": "RATE_429 errors from nightly catalogue sync", "severity": "Sev 3", "status": "Resolved", "date": "2026-08-19"}
+    ]
+  },
+  {
+    "accountId": "ACR-10937", "name": "Bluebell Books", "plan": "Enterprise", "region": "Bengaluru",
+    "processor": "Acme-managed", "contact": "Priya Nair, IT Lead",
+    "accountManager": "Neha Iyer", "customerSince": "2021-07", "lastDeploy": "2026-11-30T11:05:00+05:30",
+    "openTickets": 0,
+    "recentTickets": [
+      {"id": "SUP-2283", "title": "New integration failing with AUTH_401_APIKEY", "severity": "Sev 3", "status": "Resolved", "date": "2026-10-06"},
+      {"id": "SUP-2255", "title": "All staff unable to log in via Okta SSO (AUTH_401_SSO)", "severity": "Sev 2", "status": "Resolved", "date": "2026-09-02"}
+    ]
+  },
+  {
+    "accountId": "ACR-11215", "name": "Patel Pharma Retail", "plan": "Enterprise", "region": "Ahmedabad",
+    "processor": "Acme-managed", "contact": "Rakesh Patel, Operations",
+    "accountManager": "Karan Mehta", "customerSince": "2022-02", "lastDeploy": "2026-11-26T09:30:00+05:30",
+    "openTickets": 0,
+    "recentTickets": [
+      {"id": "SUP-2329", "title": "SSO broken after Azure AD (Entra ID) certificate rotation (AUTH_401_SSO)", "severity": "Sev 1", "status": "Resolved", "date": "2026-11-20"},
+      {"id": "SUP-2276", "title": "Store manager can't pass MFA (AUTH_403_MFA) after phone change", "severity": "Sev 3", "status": "Resolved", "date": "2026-09-26"}
+    ]
+  },
+  {
+    "accountId": "ACR-11730", "name": "Kirana Mart Online", "plan": "Growth", "region": "Pune",
+    "processor": "NovaPay · bring your own credentials", "contact": "Meera Joshi, Founder",
+    "accountManager": "Karan Mehta", "customerSince": "2023-09", "lastDeploy": "2026-12-01T14:20:00+05:30",
+    "openTickets": 0,
+    "recentTickets": [
+      {"id": "SUP-2317", "title": "ERR_PAY_502 continued after certificate upload (missing intermediate CA)", "severity": "Sev 1", "status": "Resolved", "date": "2026-11-10"},
+      {"id": "SUP-2302", "title": "High UPI failure rate (ERR_PAY_UPI_408)", "severity": "Sev 3", "status": "Resolved", "date": "2026-10-27"}
+    ]
+  },
+  {
+    "accountId": "ACR-12051", "name": "UrbanThreads Fashion", "plan": "Enterprise", "region": "Mumbai",
+    "processor": "NovaPay · Acme-managed credentials", "contact": "Ritu Kapoor, CTO",
+    "accountManager": "Neha Iyer", "customerSince": "2021-03", "lastDeploy": "2026-12-04T18:00:00+05:30",
+    "openTickets": 0,
+    "recentTickets": [
+      {"id": "SUP-2287", "title": "New theme release rolled back automatically (DEPLOY_ERR_HEALTHCHECK)", "severity": "Sev 3", "status": "Resolved", "date": "2026-10-10"},
+      {"id": "SUP-2240", "title": "ERR_PAY_502 during sale caused by NovaPay outage", "severity": "Sev 1", "status": "Resolved", "date": "2026-08-14"}
+    ]
+  },
+  {
+    "accountId": "ACR-12764", "name": "Zest Footwear", "plan": "Growth", "region": "Chennai",
+    "processor": "Acme-managed", "contact": "Arjun Rao, Engineering",
+    "accountManager": "Karan Mehta", "customerSince": "2023-01", "lastDeploy": "2026-11-29T12:45:00+05:30",
+    "openTickets": 0,
+    "recentTickets": [
+      {"id": "SUP-2296", "title": "Webhook endpoint auto-disabled after delivery timeouts (WH_DELIVERY_FAILED)", "severity": "Sev 2", "status": "Resolved", "date": "2026-10-20"},
+      {"id": "SUP-2261", "title": "Webhooks rejected with WH_SIG_401 after secret roll", "severity": "Sev 2", "status": "Resolved", "date": "2026-09-09"}
+    ]
+  },
+  {
+    "accountId": "ACR-13308", "name": "FreshBasket Grocers", "plan": "Growth", "region": "Hyderabad",
+    "processor": "Acme-managed", "contact": "Sameer Khan, Operations",
+    "accountManager": "Neha Iyer", "customerSince": "2022-06", "lastDeploy": "2026-11-27T15:10:00+05:30",
+    "openTickets": 0,
+    "recentTickets": [
+      {"id": "SUP-2279", "title": "Inventory sync completed with errors (INV_SYNC_422)", "severity": "Sev 3", "status": "Resolved", "date": "2026-09-30"},
+      {"id": "SUP-2272", "title": "Storefront and admin slow, DB_TIMEOUT_5003 during order export", "severity": "Sev 2", "status": "Resolved", "date": "2026-09-22"}
+    ]
+  },
+  {
+    "accountId": "ACR-13591", "name": "Desi Spice Co", "plan": "Growth", "region": "Jaipur",
+    "processor": "Acme-managed · custom checkout via API", "contact": "Vikram Singh, Developer",
+    "accountManager": "Karan Mehta", "customerSince": "2023-05", "lastDeploy": "2026-12-02T20:30:00+05:30",
+    "openTickets": 0,
+    "recentTickets": [
+      {"id": "SUP-2310", "title": "RATE_429 during sale from order polling middleware", "severity": "Sev 2", "status": "Resolved", "date": "2026-11-04"},
+      {"id": "SUP-2268", "title": "Shoppers report double charges; API returning ERR_PAY_409", "severity": "Sev 2", "status": "Resolved", "date": "2026-09-16"}
+    ]
+  },
+  {
+    "accountId": "ACR-14022", "name": "Coastal Home Decor", "plan": "Growth", "region": "Kochi",
+    "processor": "Acme-managed", "contact": "Anjali Menon, Owner",
+    "accountManager": "Neha Iyer", "customerSince": "2024-01", "lastDeploy": "2026-11-25T18:05:00+05:30",
+    "openTickets": 0,
+    "recentTickets": [
+      {"id": "SUP-2334", "title": "Checkout button broken after release; manual rollback", "severity": "Sev 1", "status": "Resolved", "date": "2026-11-25"},
+      {"id": "SUP-2249", "title": "Storefront showing \"connection not private\" (BYO certificate expired)", "severity": "Sev 1", "status": "Resolved", "date": "2026-08-26"}
+    ]
+  }
+]

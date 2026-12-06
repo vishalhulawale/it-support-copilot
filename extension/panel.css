@@ -200,6 +200,24 @@ mark.acct { background: var(--acct-soft); color: var(--acct); }
          background: linear-gradient(90deg, var(--code), var(--warn) 50%, var(--ok)); }
 .needle { position: absolute; top: -5px; left: 50%; width: 4px; height: 16px; border-radius: var(--r1); background: var(--ink);
           box-shadow: 0 0 0 2px var(--paper); transform: translateX(-50%); transition: left .6s ease; }
+/* account card (customer context) */
+.acct-top { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acct-top[hidden], .account[hidden] { display: none; }
+.account { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+.acct-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.acct-head .name { font-size: 14px; font-weight: 650; color: var(--ink); }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.kv dt { color: var(--ink-3); }
+.kv dd { margin: 0; color: var(--ink); font-weight: 550; }
+.account h4 { font-size: 12px; font-weight: 650; color: var(--ink-2); margin: 4px 0 0; }
+.acct-tickets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.acct-tickets li { display: grid; grid-template-columns: max-content 1fr; column-gap: 8px; padding: 5px 0; }
+.acct-tickets li + li { border-top: 1px solid var(--line); }
+.acct-tickets .tid { font: 600 12px/1.5 var(--mono); color: var(--accent); }
+.acct-tickets .ttl { color: var(--ink-2); line-height: 1.4; }
+.acct-tickets .tmeta { grid-column: 2; color: var(--ink-3); font-size: 11.5px; }
+.account .src { margin: 0; color: var(--ink-3); font-size: 11.5px; }
+
 /* escalation alert under the mood meter */
 .mood-alert { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 8px 10px;
               border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: var(--r2);

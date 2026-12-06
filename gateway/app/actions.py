@@ -54,14 +54,18 @@ def is_resolved(resolution: str) -> bool:
     return bool(r) and not r.startswith(("not resolved", "unresolved", "pending", "no "))
 
 
-def ticket_prompt(dialogue: list[dict], entities: dict, cards: list[dict]) -> str:
+def ticket_prompt(dialogue: list[dict], entities: dict, cards: list[dict], account: dict | None = None) -> str:
     lines = [f"{'Customer' if d['speaker'] == 'customer' else 'Engineer'}: {d.get('normalized') or d['text']}"
              for d in dialogue]
     card_txt = "\n".join(
         f"- {c['title']} (sources: {', '.join(x['title'] for x in c['citations']) or '-'}); steps: {' | '.join(c['steps'])}"
         for c in cards) or "- none"
+    # The account record (Firestore) gives the exact company name, so the ticket doesn't depend on how STT heard it.
+    account_txt = (f"\n\nAccount record: {account['accountId']} = {account['name']} ({account['plan']} plan). "
+                   "Use this exact company name as the customer.") if account else ""
     return (f"Transcript:\n" + ("\n".join(lines) or "(empty)")
             + f"\n\nDetected entities: error codes {entities.get('errorCodes')}, account IDs {entities.get('accountIds')}"
+            + account_txt
             + f"\n\nFix cards shown to the engineer:\n{card_txt}")
 
 

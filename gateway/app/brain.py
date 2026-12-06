@@ -4,7 +4,8 @@ Flow for every customer transcript event (interim or final):
   1. understand (Gemini Flash) -> normalized Hinglish text, entities, sentiment, search query
      - finals: always
      - interims: debounced (only when enough new text arrived, and one at a time)
-  2. SPECULATIVE RETRIEVAL: as soon as an understanding has a new error code (even from an
+  2. ACCOUNT LOOKUP: each new account ID -> Firestore `accounts/{id}` -> "account" event (Customer column).
+  3. SPECULATIVE RETRIEVAL: as soon as an understanding has a new error code (even from an
      interim result, while the customer is still talking) -> search acme-kb -> Gemini writes
      the fix card. One card per distinct set of error codes; intent-only cards on finals.
 
@@ -76,9 +77,13 @@ def card_key(u: Understanding, is_final: bool) -> str | None:
 
 
 class CallBrain:
-    def __init__(self, gemini, search, emit: Emit, now=time.monotonic):
+    def __init__(self, gemini, search, emit: Emit, now=time.monotonic, accounts=None):
         self.gemini = gemini
         self.search = search
+        self.accounts = accounts              # AccountDirectory, or None (no account lookups)
+        self.account: dict | None = None      # first account found on this call (for the ticket draft)
+        self.looked_up: set[str] = set()      # account IDs already looked up
+        self.account_lookups = 0
         self.emit = emit
         self.now = now
         self.history: list[str] = []          # raw customer finals
@@ -169,7 +174,8 @@ class CallBrain:
         """Everything that costs money on this call (see pricing.py)."""
         return {"sttSeconds": stt_seconds, "gemini": self.by_model, "searches": self.metrics["searches"],
                 "streamAssist": self.deep_answers,  # only when the engineer presses "Deep answer"
-                "agentEngineCalls": 0}  # the agent is post-call / Gemini Enterprise app only
+                "agentEngineCalls": 0,
+                "firestoreReads": self.account_lookups}  # the agent is post-call / Gemini Enterprise app only
 
     @staticmethod
     def _merge(into: list[str], new: list[str]) -> None:
@@ -197,6 +203,10 @@ class CallBrain:
         self._merge(self.error_codes, u.entities.errorCodes)
         self._merge(self.account_ids, u.entities.accountIds)
         self._merge(self.products, u.entities.products)
+        for acct in self.account_ids:
+            if self.accounts and acct not in self.looked_up:
+                self.looked_up.add(acct)
+                self._spawn(self._lookup_account(acct))
         await self.emit({
             "type": "insight", "sourceSeq": ev["seq"], "isFinal": ev["isFinal"],
             "normalizedText": u.normalizedText, "intent": u.intent, "sentiment": u.sentiment,
@@ -215,6 +225,19 @@ class CallBrain:
                     self.superseded.add(old)
                     await self.emit({"type": "fixcard_superseded", "key": old, "by": key})
             self._spawn(self._fix_card(key, u, ev))
+
+    async def _lookup_account(self, account_id: str) -> None:
+        try:
+            view, ms = await self.accounts.lookup(account_id)
+            self.account_lookups += 1
+        except Exception as e:
+            log.warning("account lookup %s failed: %s", account_id, e)
+            return
+        if view is None:
+            await self.emit({"type": "account_unknown", "accountId": account_id})
+            return
+        self.account = self.account or view
+        await self.emit({"type": "account", "account": view, "timing": {"lookupMs": ms}})
 
     async def _fix_card(self, key: str, u: Understanding, ev: dict) -> None:
         await self.emit({"type": "fixcard_pending", "key": key, "query": u.searchQuery,
