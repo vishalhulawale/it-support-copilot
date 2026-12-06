@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Support Voice Copilot – EchoOps – Prototype</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root { --ink:#18212b; --ink2:#4a5868; --ink3:#7a8796; --line:#e1e6ec; --accent:#2353d9; --soft:#eaf0fd;
+          --ok:#13834a; --code:#c9302c; --acct:#0b7a6b; --warn:#b26a00; --cust:#e39400; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 1280px; height: 720px; padding: 56px 72px 48px; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; }
+  .slide:last-child { page-break-after: auto; }
+  .kicker { font-size: 15px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  h1 { font-size: 40px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; margin-bottom: 22px; }
+  h2 { font-size: 20px; font-weight: 650; margin-bottom: 8px; }
+  p, li { font-size: 19px; line-height: 1.5; color: var(--ink2); }
+  ul { padding-left: 22px; } li { margin-bottom: 8px; }
+  b, strong { color: var(--ink); }
+  .foot { position: absolute; left: 72px; right: 72px; bottom: 22px; display: flex; justify-content: space-between; font-size: 13px; color: var(--ink3); border-top: 1px solid var(--line); padding-top: 10px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .card { border: 1px solid var(--line); border-radius: 4px; padding: 20px 22px; }
+  .big { font-size: 44px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); line-height: 1.1; }
+  .big small { font-size: 18px; font-weight: 600; color: var(--ink3); margin-left: 6px; }
+  .label { font-size: 14px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); margin-bottom: 8px; }
+  .note { font-size: 15px; color: var(--ink3); line-height: 1.45; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  th { text-align: left; font-weight: 650; color: var(--ink3); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; padding: 6px 10px; border-bottom: 2px solid var(--line); }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--ink2); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+  tr.hl td { background: var(--soft); color: var(--ink); font-weight: 650; }
+  .shot { width: 100%; border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 8px 24px rgba(16,24,40,.10); }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 3px; font-size: 14px; font-weight: 650; }
+  .code { background: #fdecec; color: var(--code); font-family: Consolas, monospace; }
+  .acct { background: #e3f4f1; color: var(--acct); font-family: Consolas, monospace; }
+  /* title slide */
+  .title { background: linear-gradient(135deg, #0e1a3a 0%, #1b2f6b 55%, #2353d9 100%); color: #fff; justify-content: center; }
+  .title h1 { font-size: 64px; color: #fff; margin-bottom: 14px; }
+  .title p { color: #c9d7f8; font-size: 24px; }
+  .title .meta { margin-top: 48px; display: flex; gap: 48px; }
+  .title .meta div { font-size: 17px; color: #c9d7f8; } .title .meta b { display: block; color: #fff; font-size: 20px; }
+  .title .foot { color: #9fb4ea; border-color: rgba(255,255,255,.2); }
+  /* architecture */
+  .arch { display: grid; grid-template-columns: 1fr 1.25fr 1.15fr; gap: 22px; align-items: stretch; margin-top: 4px; }
+  .box { border: 2px solid var(--line); border-radius: 4px; padding: 14px 16px; }
+  .box h2 { font-size: 18px; margin-bottom: 6px; }
+  .box p, .box li { font-size: 15px; line-height: 1.45; }
+  .box ul { padding-left: 18px; } .box li { margin-bottom: 4px; }
+  .box.ext { border-color: #c9d7f8; background: #f7f9fe; }
+  .box.gw { border-color: #e39400; background: #fffaf0; }
+  .box.ge { border-color: #2353d9; background: #f2f6fe; }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .arrow { font-size: 14px; color: var(--ink3); text-align: center; margin: 2px 0; }
+  .tag { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+  .check li::marker { content: "✓  "; color: var(--ok); font-weight: 700; }
+  .next li::marker { content: "→  "; color: var(--ink3); }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide title">
+  <div class="kicker" style="color:#9fb4ea">Build with Google Gemini · Prototype submission</div>
+  <h1>Support Voice Copilot</h1>
+  <p>A real-time voice copilot for IT support engineers on Google Meet.<br>Hindi, English and Hinglish. Grounded in company knowledge with Gemini Enterprise.</p>
+  <div class="meta">
+    <div><b>EchoOps</b>Team</div>
+    <div><b>PS 03</b>Customer &amp; Frontline Voice Agents</div>
+    <div><b>Working prototype</b>Chrome extension + Cloud Run + Gemini Enterprise</div>
+  </div>
+  <div class="foot"><span>Every number in this deck was measured on the deployed prototype.</span><span>1</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">The problem → what we built</div>
+  <h1>While the customer is still talking, the engineer already has the fix.</h1>
+  <div class="grid2">
+    <div>
+      <h2>On a live support call today</h2>
+      <ul>
+        <li>The engineer juggles logs, runbooks, past tickets and CRM in ten tabs.</li>
+        <li>The customer is frustrated, and often speaks Hinglish.</li>
+        <li>Result: long calls, callbacks, and weak tickets written from memory.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Our copilot, beside Google Meet</h2>
+      <ul>
+        <li><b>Live transcript</b> of both sides, Hindi shown as Latin-script Hinglish, codes highlighted</li>
+        <li><b>Grounded fix + ready-to-say reply</b> from runbooks and past tickets, with sources</li>
+        <li><b>Customer context</b>, sentiment and an <b>escalation alert</b></li>
+        <li><b>Ticket + customer email drafted</b>, saved or sent only after the engineer approves</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Support Voice Copilot · EchoOps</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide" style="padding-top:44px">
+  <div class="kicker">The working prototype · real call, real output</div>
+  <h1 style="font-size:32px;margin-bottom:14px">Hinglish call in → cited fix, Hinglish reply, account and alert out</h1>
+  <img class="shot" style="height:440px;width:auto;align-self:center" src="shot-live.jpg" alt="Copilot pop-out during a Hinglish call: transcript, fix card, customer account and frustration alert">
+  <p class="note" style="margin-top:12px">ERR_PAY_502 call replayed through the Cloud Run gateway. Left: customer transcript (Chirp 3 heard Hindi; Gemini shows Latin Hinglish, <span class="pill code">ERR pay 502</span> and <span class="pill acct">ACR 10156</span> highlighted). Middle: fix grounded in runbook RB-001 + past tickets, ready 2.8 s after the code was said. Right: account lookup, mood, escalation alert.</p>
+  <div class="foot"><span>Support Voice Copilot · EchoOps</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Reviewer feedback → measured answers</div>
+  <h1>The three things reviewers asked us to prove</h1>
+  <div class="grid3">
+    <div class="card">
+      <div class="label">1 · Latency, both streams live</div>
+      <div class="big">0.6 s<small>p50 transcript</small></div>
+      <p style="margin-top:10px">Customer and engineer are two simultaneous Chirp 3 streams: final transcript p50 0.60 s / 0.58 s, p95 under 0.81 s. Fix card <b>2.7 s</b> after the triggering words, <b>~11 s before the customer stops talking</b>.</p>
+    </div>
+    <div class="card">
+      <div class="label">2 · Hindi–English code-switching</div>
+      <div class="big">2.2%<small>WER</small></div>
+      <p style="margin-top:10px">15 Hinglish support utterances (Hindi-heavy, balanced, English-heavy). Error codes <b>13/13</b>, account IDs <b>3/3</b>, no false entities.</p>
+    </div>
+    <div class="card">
+      <div class="label">3 · Measured AI cost per call</div>
+      <div class="big">₹2.6<small>$0.028</small></div>
+      <p style="margin-top:10px">Metered on every call (audio seconds, tokens per model, searches) × official unit prices. Shown in the panel, saved to Firestore. ≈ <b>₹45 ($0.49)</b> for a 10-minute call.</p>
+    </div>
+  </div>
+  <p class="note" style="margin-top:22px">Gateway on Cloud Run (us-central1), 29 Nov 2026; re-checked 6 Dec. Code-switching clips are synthetic Indian voices (ElevenLabs); human recordings are next. Full tables: docs/metrics.md in the repo.</p>
+  <div class="foot"><span>Support Voice Copilot · EchoOps</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">1 · Latency</div>
+  <h1>Sub-second transcripts with both streams live; the fix arrives mid-sentence</h1>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr">
+    <table>
+      <tr><th>Stage (5 dual-stream replays, Cloud Run)</th><th style="text-align:right">p50</th><th style="text-align:right">p95</th></tr>
+      <tr><td>Final transcript – customer</td><td class="num">604 ms</td><td class="num">745 ms</td></tr>
+      <tr><td>Final transcript – engineer (simultaneous)</td><td class="num">578 ms</td><td class="num">805 ms</td></tr>
+      <tr><td>Entities + Hinglish text ready</td><td class="num">1.53 s</td><td class="num">1.80 s</td></tr>
+      <tr><td>Knowledge search (Gemini Enterprise data store)</td><td class="num">184 ms</td><td class="num">351 ms</td></tr>
+      <tr><td>Fix card written by Gemini</td><td class="num">1.04 s</td><td class="num">1.17 s</td></tr>
+      <tr class="hl"><td>Fix card ready, from the triggering words</td><td class="num">2.71 s</td><td class="num">2.89 s</td></tr>
+      <tr class="hl"><td>Fix shown before the customer stopped talking</td><td class="num">11.3 s</td><td class="num">11.6 s</td></tr>
+    </table>
+    <div>
+      <h2>How</h2>
+      <ul>
+        <li>One Chirp 3 stream per speaker (no diarisation needed), <b>supershort endpointing</b></li>
+        <li><b>Speculative retrieval:</b> search starts as soon as an error code is understood, not at the end of the sentence</li>
+        <li>Gemini 3.5 <b>Flash-Lite</b> (p50 1.2 s vs 4.1 s for Flash) + <b>hedged requests</b> after 2.5 s to cut the tail</li>
+        <li>Every stage time-stamped per utterance; shown live in the panel header</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Support Voice Copilot · EchoOps</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">2 · Hindi–English code-switching</div>
+  <h1>Chirp 3 hears Hindi; Gemini makes it searchable Hinglish</h1>
+  <div class="grid2" style="grid-template-columns:1fr 1.2fr">
+    <div>
+      <table>
+        <tr><th>Metric (15 utterances)</th><th style="text-align:right">Value</th></tr>
+        <tr class="hl"><td>WER, Latin-script Hinglish</td><td class="num">2.2%</td></tr>
+        <tr><td>Hindi-heavy / balanced / English-heavy</td><td class="num">1.9 / 2.9 / 2.2%</td></tr>
+        <tr class="hl"><td>Error-code exact match</td><td class="num">13/13</td></tr>
+        <tr class="hl"><td>Account-ID exact match</td><td class="num">3/3</td></tr>
+        <tr><td>False entities on code-free lines</td><td class="num">0</td></tr>
+      </table>
+      <p class="note" style="margin-top:14px">First run: codes 5/13 (Gemini invented spellings). Giving the prompt Acme's error-code catalogue fixed it: 13/13.</p>
+    </div>
+    <div>
+      <h2>What happens to one phrase</h2>
+      <div class="card" style="font-size:17px;line-height:1.6">
+        <div class="label">Chirp 3 (hi-IN + en-IN)</div>
+        <div style="color:var(--ink)">हमारा अकाउंट आईडी है ACR 10156 · ERR पे 502</div>
+        <div class="label" style="margin-top:12px">Gemini Flash-Lite (JSON schema)</div>
+        <div style="color:var(--ink)">"Hamara account ID hai ACR 10156" · "ERR pay 502"</div>
+        <div style="margin-top:8px">→ <span class="pill acct">ACR-10156</span> <span class="pill code">ERR_PAY_502</span> · sentiment −0.5 · search query</div>
+        <div class="label" style="margin-top:12px">Reply drafted in the customer's style</div>
+        <div style="color:var(--ink)">"Lagta hai NovaPay side pe certificate renew hua hai lekin Acme mein update nahi hua…"</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Support Voice Copilot · EchoOps</span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Architecture, as built</div>
+  <h1 style="margin-bottom:16px">Google-native from the browser to Gemini Enterprise</h1>
+  <div class="arch">
+    <div class="stack">
+      <div class="box ext"><div class="tag">Client</div><h2>Chrome extension (MV3)</h2>
+        <ul><li>tabCapture → Meet audio = customer</li><li>Mic = engineer</li><li>AudioWorklet → 16 kHz PCM16, 100 ms</li><li>Side panel + 3-column pop-out</li></ul></div>
+      <div class="arrow">one WebSocket: 2 tagged audio streams + JSON events ↓→</div>
+      <div class="box"><div class="tag">Data</div><h2>Firestore</h2><p>Accounts, approved tickets, per-call latency + cost</p></div>
+    </div>
+    <div class="box gw"><div class="tag">Google Cloud · Cloud Run</div><h2>Gateway (Python, FastAPI, asyncio)</h2>
+      <ul>
+        <li><b>Speech-to-Text v2, Chirp 3</b> streaming, one stream per speaker, auto-rollover</li>
+        <li><b>Gemini 3.5 Flash-Lite</b>: Hinglish, entities, sentiment, query (JSON schema)</li>
+        <li>Speculative retrieval → <b>data-store search</b> → Gemini writes cited fix + reply</li>
+        <li>Account lookup, escalation signal</li>
+        <li>Ticket draft → <b>approval</b> → Firestore + call note into the KB</li>
+        <li>Latency stamps + cost meter on every call</li>
+        <li>Secret Manager access key, least-privilege service account</li>
+      </ul></div>
+    <div class="stack">
+      <div class="box ge"><div class="tag">Gemini Enterprise</div><h2>Data store acme-kb</h2><p>Runbooks, past tickets, approved call notes. Search API on the live path.</p></div>
+      <div class="box ge"><h2>streamAssist</h2><p>"Deep answer" button: grounded answer across all sources, streamed into the fix card.</p></div>
+      <div class="box ge"><h2>ADK agent · Agent Engine</h2><p>Registered in the Gemini Enterprise app: "What did we promise Metro Gadgets?"</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Support Voice Copilot · EchoOps</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Gemini Enterprise &amp; agent design</div>
+  <h1>Measured, then designed: the right Gemini Enterprise API for each job</h1>
+  <div class="grid2">
+    <div>
+      <table>
+        <tr><th>Gemini Enterprise API (our spikes)</th><th style="text-align:right">First result</th></tr>
+        <tr><td>streamAssist, grounded on acme-kb</td><td class="num">~19 s</td></tr>
+        <tr><td>Answer API</td><td class="num">5.1–6.4 s</td></tr>
+        <tr class="hl"><td>Data-store Search API (Cloud Run)</td><td class="num">0.18 s</td></tr>
+      </table>
+      <p style="margin-top:16px">So the <b>live path</b> uses data-store search + Gemini Flash-Lite. <b>streamAssist</b> stays one click away as the Deep answer (first words ~20 s, 9 cited sources), never blocking the call.</p>
+    </div>
+    <div>
+      <h2>ADK agent on Vertex AI Agent Engine</h2>
+      <ul>
+        <li>Registered in the Gemini Enterprise app (Plus edition), shared with the team</li>
+        <li>Tools: <b>get_call_notes</b>, <b>draft_ticket</b> (POL-001 severity), <b>draft_customer_summary</b></li>
+        <li>Every approved call becomes a note in acme-kb, so the team can ask: <i>"What did we promise Metro Gadgets?"</i> and get the engineer's commitments word for word</li>
+        <li>Writes never happen in the agent without approval; ticket saving is our own approval-gated code</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Support Voice Copilot · EchoOps</span><span>8</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide" style="padding-top:44px">
+  <div class="kicker">Human in the loop · zero post-call paperwork</div>
+  <h1 style="font-size:32px;margin-bottom:14px">Ticket and customer email drafted in ~2 s; nothing is saved or sent until approved</h1>
+  <img class="shot" style="height:440px;width:auto;align-self:center" src="shot-ticket.jpg" alt="Ticket draft sheet with title, customer, severity, summary, next actions and approve buttons">
+  <p class="note" style="margin-top:12px">Gemini drafts title, Sev 1 per policy POL-001, summary, steps, commitments and next actions from the call; the customer name comes from the account record. <b>Approve &amp; save</b> → Firestore + call note indexed into Gemini Enterprise. <b>Draft in Gmail</b> → pre-filled Hinglish message; the engineer presses Send.</p>
+  <div class="foot"><span>Support Voice Copilot · EchoOps</span><span>9</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">3 · Cost per call</div>
+  <h1>Every call reports what it cost</h1>
+  <div class="grid2" style="grid-template-columns:1fr 1fr">
+    <div>
+      <table>
+        <tr><th>Item (demo call, avg of 5)</th><th style="text-align:right">Usage</th><th style="text-align:right">Cost</th></tr>
+        <tr><td>Speech-to-Text, Chirp 3 (2 streams)</td><td class="num">0.85 min</td><td class="num">$0.0136</td></tr>
+        <tr><td>Gemini 3.5 Flash-Lite input</td><td class="num">11.7k tok</td><td class="num">$0.0035</td></tr>
+        <tr><td>Gemini 3.5 Flash-Lite output</td><td class="num">1.2k tok</td><td class="num">$0.0030</td></tr>
+        <tr><td>Gemini Enterprise data-store search</td><td class="num">2 queries</td><td class="num">$0.0080</td></tr>
+        <tr class="hl"><td>Total per demo call</td><td></td><td class="num">$0.028 · ₹2.62</td></tr>
+        <tr><td>10-minute call (estimate)</td><td></td><td class="num">$0.49 · ₹45</td></tr>
+      </table>
+      <p class="note" style="margin-top:12px">Unit prices from the official Google Cloud pricing pages (gateway/pricing.yaml). Search at the Enterprise rate (upper bound). Deep answer is metered when pressed (≤ $0.10, overage rate). ~65% of a long call is Speech-to-Text.</p>
+    </div>
+    <div>
+      <img class="shot" src="shot-cost.jpg" alt="Panel at the end of a call with the cost card" style="object-fit:cover;object-position:right top;height:330px">
+      <p class="note" style="margin-top:10px">The cost card at the end of a real call (right column), stored per call in Firestore.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Support Voice Copilot · EchoOps</span><span>10</span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Honest scope</div>
+  <h1>Built and measured vs next</h1>
+  <div class="grid2">
+    <div class="card">
+      <h2 style="color:var(--ok)">Built in this prototype</h2>
+      <ul class="check">
+        <li>Dual-stream Hinglish transcript (Chirp 3) with entities</li>
+        <li>Grounded fix + Hinglish reply from Gemini Enterprise, with sources and similar tickets</li>
+        <li>Deep answer (streamAssist)</li>
+        <li>Account lookup, sentiment meter, escalation alert</li>
+        <li>Approval-gated ticket → Firestore + knowledge base; Gmail draft</li>
+        <li>ADK agent in the Gemini Enterprise app</li>
+        <li>Latency, code-switching and cost measured on Cloud Run</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2 style="color:var(--ink3)">Next</h2>
+      <ul class="next">
+        <li>Voice commands with the Gemini Live API ("show the last 3 deploys")</li>
+        <li>Error lookup from Cloud Logging</li>
+        <li>Escalation to Google Chat (needs Google Workspace)</li>
+        <li>Team analytics in BigQuery</li>
+        <li>PII redaction (Sensitive Data Protection) and an audit log of every action</li>
+        <li>Re-run code-switching with human call recordings; more Indic languages</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Support Voice Copilot · EchoOps</span><span>11</span></div>
+</section>
+
+<!-- 12 -->
+<section class="slide title">
+  <div class="kicker" style="color:#9fb4ea">Thank you</div>
+  <h1 style="font-size:52px">Every support call ends with an answer, not a follow-up.</h1>
+  <p style="margin-top:8px">Code, setup and measurements: github.com/vishalhulawale/it-support-copilot</p>
+  <div class="meta">
+    <div><b>0.6 s</b>transcript, both streams</div>
+    <div><b>2.7 s</b>to a cited fix</div>
+    <div><b>2.2%</b>Hinglish WER</div>
+    <div><b>₹2.6</b>per demo call</div>
+  </div>
+  <div class="foot"><span>EchoOps · Build with Google Gemini</span><span>12</span></div>
+</section>
+
+</body>
+</html>
