@@ -28,3 +28,14 @@ export function httpBase(wsUrl) {
   u.protocol = u.protocol === "wss:" ? "https:" : "http:";
   return u.origin;
 }
+
+// Gmail compose window pre-filled with the customer message. It only opens a draft in the
+// engineer's own Gmail: nothing is sent until they press Send there (human approval).
+// Uses Gmail's public compose URL (view=cm), so no OAuth or Gmail API is needed.
+export const COMPANY = "Acme Retail Cloud";
+export function gmailComposeUrl({ to = "", title = "", message = "" }) {
+  const subject = `${COMPANY} support: ${title.trim() || "your support call"}`;
+  const body = `${message.trim()}\n\nRegards,\n${COMPANY} Support`;
+  const q = new URLSearchParams({ view: "cm", fs: "1", to, su: subject, body });
+  return `https://mail.google.com/mail/?${q}`;
+}

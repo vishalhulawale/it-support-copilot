@@ -260,7 +260,7 @@ mark.acct { background: var(--acct-soft); color: var(--acct); }
 .ticket small { font-weight: 400; color: var(--ink-3); }
 .ticket textarea { resize: vertical; }
 .ticket .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.sheet-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: flex-end; gap: 8px;
+.sheet-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
                  padding: 10px 16px; background: var(--paper); border-top: 1px solid var(--line); }
 
 /* ---------- pop-out window: transcript | fix | customer ---------- */

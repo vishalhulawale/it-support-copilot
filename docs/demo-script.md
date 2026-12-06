@@ -52,7 +52,7 @@ fix card time to appear on camera.
 | 0:53–1:05 | Lines 6–9, zoom on the Suggested reply card and the Similar past tickets | "It drafts a reply in the customer's own style, with sources." |
 | 1:05–1:13 | **Cut** to the finished Deep answer: scroll root cause → how to confirm → sources | "A deeper answer across every runbook and past ticket. It takes about 30 s, so it's a button, never on the live path." |
 | 1:13–1:20 | Line 10 → cost card, zoom | "And it measures what every call costs." Caption with the take's real numbers, e.g. "₹2.6 live copilot + ₹9.3 Deep answer (upper bound)". |
-| 1:20–1:36 | **Create ticket** → draft opens → change severity → **Approve & save** → "Saved as SUP-…" | "After the call, a ticket draft. Nothing is saved until the engineer approves." |
+| 1:20–1:36 | **Create ticket** → draft opens → change severity → **Draft in Gmail** (Gmail compose opens with the Hinglish customer message; don't send on camera, or send to your own address) → back to the panel → **Approve & save** → "Saved as SUP-…" | "After the call, a ticket and a customer email are drafted. Nothing is saved or sent until the engineer approves." |
 | 1:36–1:50 | Gemini Enterprise app (admin profile): ask "What did we promise Metro Gadgets?" → **cut the 30–40 s wait** → answer with the commitments | "Every approved call becomes searchable knowledge for the whole team." The note saved in this take may not be indexed yet; an earlier Metro Gadgets ticket (SUP-1129-…) answers just as well. |
 | 1:50–2:00 | Metrics slide (screenshot of `docs/metrics.md` tables): latency p50/p95, WER 2.2 %, codes 13/13, cost per call | "Measured, not claimed: sub-second transcripts, Hinglish handled, cost per call known." |
 

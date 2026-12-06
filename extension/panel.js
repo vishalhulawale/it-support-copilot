@@ -4,7 +4,7 @@
 
 import { highlight } from "./highlight.js";
 import { parseBlocks, parseInline } from "./richtext.js";
-import { fromFormValues, httpBase, toFormValues } from "./ticket.js";
+import { fromFormValues, gmailComposeUrl, httpBase, toFormValues } from "./ticket.js";
 import { alertMessage, moodLabel, nextAlert, smoothMood } from "./mood.js";
 import { accountRows, shortDate } from "./account.js";
 
@@ -15,7 +15,7 @@ const els = {
   context: $("context"), needle: $("needle"), moodText: $("moodText"), chips: $("chips"), moodAlert: $("moodAlert"), account: $("account"), acctTop: $("acctTop"),
   latency: $("latency"), cards: $("cards"), showOriginal: $("showOriginal"),
   createTicket: $("createTicket"), actionStatus: $("actionStatus"), sheet: $("ticketSheet"),
-  form: $("ticketForm"), approve: $("approveTicket"), discard: $("discardTicket"), copySummary: $("copySummary"),
+  form: $("ticketForm"), approve: $("approveTicket"), discard: $("discardTicket"), copySummary: $("copySummary"), gmailSummary: $("gmailSummary"),
   accessKey: $("accessKey"), popout: $("popout"), latencyTop: $("latencyTop"), costSlot: $("costSlot"),
   similar: $("similar"), similarList: $("similarList"),
 };
@@ -549,6 +549,14 @@ els.copySummary.addEventListener("click", async () => {
   await navigator.clipboard.writeText(els.form.elements.customerSummary.value);
   els.copySummary.textContent = "Copied";
   setTimeout(() => (els.copySummary.textContent = "Copy message"), 1200);
+});
+
+// Opens a Gmail draft in a new tab; the engineer reviews it and presses Send there. Nothing is sent from here.
+els.gmailSummary.addEventListener("click", () => {
+  const f = els.form.elements;
+  if (!f.customerSummary.value.trim()) return f.customerSummary.focus();
+  chrome.tabs.create({ url: gmailComposeUrl({ title: f.title.value, message: f.customerSummary.value }) });
+  els.actionStatus.textContent = "Gmail draft opened. Review it and press Send there.";
 });
 
 els.approve.addEventListener("click", async () => {
