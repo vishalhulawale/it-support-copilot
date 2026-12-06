@@ -61,6 +61,7 @@ button.link { border: 0; padding: 0; background: none; color: var(--accent); fon
 .brand h1 { font-size: 15px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tools { display: flex; gap: 2px; }
 .live { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 650; color: var(--live); }
+.live[hidden] { display: none; }   /* the display rule above would otherwise override [hidden] */
 .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--live); animation: pulse 1.6s ease-in-out infinite; }
 .live span { color: var(--ink-2); font-weight: 500; font-variant-numeric: tabular-nums; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 45%, transparent); }
