@@ -28,3 +28,6 @@ agent/.deployed
 # Voice recordings for the code-switch test (personal audio, not committed)
 eval/codeswitch/recordings/
 eval/results/raw/
+
+# Build output (release zips)
+dist/

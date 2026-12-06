@@ -7,8 +7,11 @@ English, Hindi and Hinglish**. While the customer is still talking, it:
 1. shows a live transcript (Hindi turned into Latin-script Hinglish) with error codes and account IDs highlighted,
 2. finds the fix in company knowledge (Gemini Enterprise data store) and shows it with sources,
 3. suggests a ready-to-say reply in the customer's own style, plus similar past tickets,
-4. tracks customer sentiment,
-5. after the call, drafts a ticket that the engineer edits and approves. **Nothing is saved without approval.**
+4. tracks customer sentiment and shows an **escalation alert** when the customer stays frustrated,
+5. looks up the **customer's account** (plan, region, payments setup, last deploy, recent tickets) from the account ID they say,
+6. offers an on-demand **Deep answer** from Gemini Enterprise streamAssist across all runbooks and past tickets,
+7. after the call, drafts a ticket and a customer message that the engineer edits and approves (ticket saved to
+   Firestore, message opened as a **Gmail draft**). **Nothing is saved or sent without the engineer's approval.**
 
 Every call also reports its latency and its **measured cost** (≈ ₹2.6 / $0.03 for the demo call).
 
@@ -40,6 +43,28 @@ ADK agent on Vertex AI Agent Engine, registered in the Gemini Enterprise app
   └─ get_call_notes / draft_ticket / draft_customer_summary
      ("What did we promise Metro Gadgets?" inside Gemini Enterprise)
 ```
+
+## Try it (judges)
+- **Demo video:** see the submission (the link is also added here after upload).
+- **Extension:** download `support-voice-copilot-extension.zip` from the latest
+  [Release](https://github.com/vishalhulawale/it-support-copilot/releases), unzip, then `chrome://extensions` →
+  Developer mode → **Load unpacked** → the unzipped folder. Open the side panel from the toolbar icon, turn on
+  **Replay recording** and press **Start**: a bundled Hinglish customer call plays and the copilot runs on it.
+- **Gateway:** runs on Cloud Run. It needs an access key (Settings → Gateway URL + Access key) so the public
+  can't run up our bill; ask the team through the hackathon's support contact and we'll share one for the
+  evaluation period. Or run the gateway yourself (below) in your own Google Cloud project.
+
+## Built vs next
+| Built and measured | Next (in the deck, not in this prototype) |
+|---|---|
+| Live dual-stream Hinglish transcript (Chirp 3), entities, sentiment + escalation alert | Voice commands with the Gemini Live API ("show the last 3 deploys") |
+| Grounded fix + reply from the Gemini Enterprise data store, similar past tickets | Error lookup in Cloud Logging |
+| Deep answer (streamAssist), account lookup (Firestore) | Escalation to Google Chat (needs Google Workspace) |
+| Ticket draft → approval → Firestore + knowledge base; Gmail draft of the customer message | Team analytics in BigQuery, PII redaction (Sensitive Data Protection), audit log of every action |
+| ADK agent in the Gemini Enterprise app ("What did we promise customer X?") | The agent orchestrating the live call (today the gateway does it, for latency) |
+
+Design change from the idea deck: live fixes use the **Gemini Enterprise data-store Search API** (~0.2–1.4 s)
+instead of streamAssist (~19 s to first words, measured in `spikes/`); streamAssist powers the Deep answer button.
 
 ## Repo layout
 | Folder | What |
