@@ -5,12 +5,13 @@
 import { highlight } from "./highlight.js";
 import { parseBlocks, parseInline } from "./richtext.js";
 import { fromFormValues, httpBase, toFormValues } from "./ticket.js";
+import { alertMessage, moodLabel, nextAlert, smoothMood } from "./mood.js";
 
 const $ = (id) => document.getElementById(id);
 const els = {
   start: $("start"), stop: $("stop"), replay: $("replay"), status: $("status"),
   gateway: $("gateway"), transcript: $("transcript"), live: $("live"), grantMic: $("grantMic"),
-  context: $("context"), needle: $("needle"), moodText: $("moodText"), chips: $("chips"),
+  context: $("context"), needle: $("needle"), moodText: $("moodText"), chips: $("chips"), moodAlert: $("moodAlert"),
   latency: $("latency"), cards: $("cards"), showOriginal: $("showOriginal"),
   createTicket: $("createTicket"), actionStatus: $("actionStatus"), sheet: $("ticketSheet"),
   form: $("ticketForm"), approve: $("approveTicket"), discard: $("discardTicket"), copySummary: $("copySummary"),
@@ -115,7 +116,7 @@ function reset() {
   interimEl = {}; segBySeq = new Map(); cardEls = new Map();
   entities = { errorCodes: [], accountIds: [], products: [] };
   lat = { transcript: [], fix: null };
-  setMood(0);
+  resetMood();
   els.context.hidden = true;
 }
 
@@ -169,11 +170,17 @@ function renderChips() {
 }
 
 let mood = 0;
-function setMood(s) {
-  mood = s === 0 ? 0 : mood * 0.4 + s * 0.6; // smooth so one sentence doesn't swing the needle
+let moodAlertOn = false;
+function resetMood() { mood = 0; moodAlertOn = false; renderMood(); }
+function setMood(sentiment) { mood = smoothMood(mood, sentiment); renderMood(); }
+function renderMood() {
   els.needle.style.left = `${((mood + 1) / 2) * 100}%`;
-  els.moodText.textContent = mood <= -0.6 ? "Frustrated" : mood <= -0.2 ? "Unhappy" : mood < 0.3 ? "Neutral" : "Happy";
-  els.moodText.style.color = mood <= -0.2 ? "var(--error)" : mood >= 0.3 ? "var(--good)" : "";
+  els.moodText.textContent = moodLabel(mood);
+  els.moodText.style.color = mood <= -0.2 ? "var(--code)" : mood >= 0.3 ? "var(--ok)" : "";
+  // Escalation alert: shown while the customer stays frustrated, hidden again once they calm down.
+  moodAlertOn = nextAlert(moodAlertOn, mood);
+  els.moodAlert.hidden = !moodAlertOn;
+  if (moodAlertOn) els.moodAlert.querySelector(".msg").textContent = alertMessage(cardEls.size > 0);
 }
 
 // Targets: transcript under 1 s, fix card under 3 s from the words that triggered it (green dot), else amber.

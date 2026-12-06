@@ -33,7 +33,7 @@ fix card time to appear on camera.
 | 2 | Customer | "Hello, haan, main Metro Gadgets se bol raha hoon. Dekhiye, hamara checkout subah se fail ho raha hai." | Customer line; mood needle moves left |
 | 3 | Customer | "Screen par error aa raha hai… ERR pay five zero two." | `ERR_PAY_502` highlighted red, chip appears; "Searching knowledge base…" card |
 | 4 | Customer | "Kal raat humne SSL certificate rotate kiya tha, uske baad se hi payments nahi ho rahe." ⏸ | **Fix card appears while the customer is still talking**: "NovaPay mTLS certificate…", steps, citation RB-001, similar ticket SUP-2240 |
-| 5 | Customer | "Hamara account ID hai A C R one zero one five six. Please jaldi check kijiye, customers bahut complaint kar rahe hain." | `ACR-10156` highlighted green; mood → Frustrated |
+| 5 | Customer | "Hamara account ID hai A C R one zero one five six. Please jaldi check kijiye, customers bahut complaint kar rahe hain." | `ACR-10156` highlighted green; mood → Frustrated; **yellow alert under the meter: "Frustration rising. Share the fix and an ETA now, or offer escalation to L2."** |
 | 5b | Engineer | (no line) Click **Deep answer** on the fix card while the customer is still talking | "Searching runbooks and past tickets… N s" counter; the answer streams in ~20–30 s later, during lines 6–9 |
 | 6 | Engineer | Read the card's **Suggested reply** (Hinglish), e.g. "Samajh gaya. Lagta hai naya certificate NovaPay ke side update nahi hua. Aap Settings → Payments → Processor credentials mein full-chain PEM upload kar dijiye…" | Your line transcribed live |
 | 7 | Customer | "Okay, upload kar raha hoon… haan, Test connection 200 OK aa gaya." | Mood needle moves right |
@@ -47,7 +47,7 @@ fix card time to appear on camera.
 |---|---|---|
 | 0:00–0:07 | Title card: "Support Voice Copilot · EchoOps" over a blurred Meet call | "Support engineers in India switch between Hindi and English on every call. Finding the fix takes minutes." |
 | 0:07–0:12 | Click the toolbar icon → **Pop out** → three columns appear | "Our copilot sits beside Google Meet and listens to both sides of the call." |
-| 0:12–0:50 | Lines 1–5, full screen on the pop-out (Meet tab visible on the left) | Caption on line 3: "Hindi + English, error code caught live". Caption on line 4: "Fix found in company runbooks **before the customer finishes**". Zoom on the latency pills: "Transcript ~0.6 s · Fix ~2.7 s". |
+| 0:12–0:50 | Lines 1–5, full screen on the pop-out (Meet tab visible on the left) | Caption on line 3: "Hindi + English, error code caught live". Caption on line 4: "Fix found in company runbooks **before the customer finishes**". Caption on line 5: "Frustration detected, escalation suggested". Zoom on the latency pills: "Transcript ~0.6 s · Fix ~2.7 s". |
 | 0:50–0:53 | Line 5b: click **Deep answer** (short zoom on the button + counter) | Caption: "Need more? Ask Gemini Enterprise, on demand." |
 | 0:53–1:05 | Lines 6–9, zoom on the Suggested reply card and the Similar past tickets | "It drafts a reply in the customer's own style, with sources." |
 | 1:05–1:13 | **Cut** to the finished Deep answer: scroll root cause → how to confirm → sources | "A deeper answer across every runbook and past ticket. It takes about 30 s, so it's a button, never on the live path." |
